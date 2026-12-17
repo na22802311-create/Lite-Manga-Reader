@@ -1,0 +1,23 @@
+# point.md — catatan diskusi (untuk dilanjutkan di akun lain)
+
+## Permintaan
+Buat **Lite Manga Reader** (Android, Kotlin, Compose, Gradle, minSdk 24, offline total, tanpa akun/iklan/data pribadi).
+Fitur: Library (grid/list, cover, folder, cari, sort, favorit, progres), Reader (5 mode, zoom, RTL/LTR, tema latar,
+kecerahan, orientasi, keep-on), bookmark & riwayat, impor SAF, backup/restore, statistik, cache, tema, bahasa ID/EN.
+Format: CBZ CBR CB7 CBT ZIP RAR 7Z PDF EPUB JPG PNG WEBP GIF BMP AVIF. Room + DataStore. GitHub Actions → APK artifact.
+Preferensi pengguna: catat tiap poin diskusi di point.md, terutama sebelum limit token.
+
+## Keputusan desain
+- 1 modul `app`, DI manual (tanpa Hilt), tanpa Coil → APK kecil. Package: database, models, settings, library, reader, utils, ui/{screens,components,theme}.
+- Reader: SINGLE/TWO_PAGE/VERTICAL = Pager; HORIZONTAL = LazyRow bebas; WEBTOON = LazyColumn. ZoomBox (pinch, double tap, pan; webtoon meneruskan pan-Y ke list).
+- ZIP/7Z/EPUB akses acak via SeekableByteChannel; RAR (junrar) & TAR diekstrak ke cache/ext/<id> lalu dibaca per file; PDF via PdfRenderer; folder gambar via SAF.
+- Bahasa: AppCompatDelegate.setApplicationLocales (AppCompatActivity). Tema: DataStore.
+- Release APK: R8 + shrink, ditandatangani debug key. CI: `gradle` (setup-gradle 8.9), tanpa gradle-wrapper.jar.
+
+## Batas jujur
+RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks murni ditolak · RAR/TAR: cover & jumlah halaman muncul setelah dibuka pertama kali · izin URI persisten terbatas (pakai Pindai folder).
+
+## Status
+- [x] Seluruh kode, resource (EN/ID), unit test, README, workflow ditulis.
+- [ ] BELUM dikompilasi (sandbox tanpa akses Maven/Google). Langkah berikutnya: push ke GitHub → lihat Actions → perbaiki error kompilasi jika ada.
+- Ide lanjutan: ikon launcher adaptif, region decoding untuk gambar sangat tinggi, detail manga/bab, keystore rilis.
