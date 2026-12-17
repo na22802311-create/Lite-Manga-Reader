@@ -1,0 +1,124 @@
+package com.litemanga.reader.ui.screens
+
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.litemanga.reader.R
+import com.litemanga.reader.models.ThemeMode
+import com.litemanga.reader.reader.EnumChips
+import com.litemanga.reader.reader.PrefTitle
+import com.litemanga.reader.reader.ReaderPrefsPanel
+import com.litemanga.reader.settings.K
+import com.litemanga.reader.ui.AppViewModel
+
+private fun currentLang(): String {
+    val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    return when {
+        tags.startsWith("id") || tags.startsWith("in") -> "id"
+        tags.startsWith("en") -> "en"
+        else -> ""
+    }
+}
+
+@Composable
+fun SettingsScreen(vm: AppViewModel) {
+    val prefs by vm.prefs.collectAsStateWithLifecycle()
+    val lib by vm.lib.collectAsStateWithLifecycle()
+    val cache by vm.cacheBytes.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
+    val p = prefs ?: return
+    LaunchedEffect(Unit) { vm.refreshCache() }
+
+    val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::exportBackup) }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::importBackup) }
+    var lang by remember { mutableStateOf(currentLang()) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Text(
+            stringResource(R.string.tab_settings), Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+        )
+
+        PrefTitle(R.string.theme)
+        EnumChips(ThemeMode.entries, p.theme, { it.label }) { vm.setEnum(K.THEME, it) }
+
+        PrefTitle(R.string.language)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("" to R.string.lang_system, "id" to R.string.lang_id, "en" to R.string.lang_en).forEach { (tag, label) ->
+                FilterChip(lang == tag, {
+                    lang = tag
+                    AppCompatDelegate.setApplicationLocales(
+                        if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+                    )
+                }, label = { Text(stringResource(label)) })
+            }
+        }
+
+        SectionDivider()
+        Text(stringResource(R.string.reader_settings), style = MaterialTheme.typography.titleMedium)
+        ReaderPrefsPanel(p, vm)
+
+        SectionDivider()
+        Text(stringResource(R.string.cache), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.cache_used, Formatter.formatShortFileSize(ctx, cache)),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+        )
+        PrefTitle(R.string.cache_limit)
+        var limit by remember(p.cacheMb) { mutableFloatStateOf(p.cacheMb.toFloat()) }
+        Text("${limit.toInt()} MB", style = MaterialTheme.typography.bodySmall)
+        Slider(limit, { limit = it }, valueRange = 128f..2048f, steps = 14, onValueChangeFinished = { vm.set(K.CACHE_MB, limit.toInt()) })
+        Text(stringResource(R.string.cache_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(vm::clearCache, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.clear_cache)) }
+
+        SectionDivider()
+        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.backup_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ backup.launch("lite-manga-reader-backup.json") }) { Text(stringResource(R.string.backup_export)) }
+            OutlinedButton({ restore.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.backup_restore)) }
+        }
+
+        SectionDivider()
+        Text(stringResource(R.string.statistics), style = MaterialTheme.typography.titleMedium)
+        val s = lib.stats
+        Stat(R.string.stat_manga, s.manga)
+        Stat(R.string.stat_favorites, s.favorites)
+        Stat(R.string.stat_started, s.started)
+        Stat(R.string.stat_pages, s.pagesRead)
+
+        SectionDivider()
+        Text(stringResource(R.string.about), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.about_text), Modifier.padding(top = 4.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SectionDivider() {
+    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+}
+
+@Composable
+private fun Stat(label: Int, value: Int) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), Modifier.weight(1f))
+        Text(value.toString(), fontWeight = FontWeight.Bold)
+    }
+}
