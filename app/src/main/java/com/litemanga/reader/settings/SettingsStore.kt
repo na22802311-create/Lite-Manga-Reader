@@ -25,6 +25,7 @@ object K {
     val GROUP = booleanPreferencesKey("group")
     val CACHE_MB = intPreferencesKey("cache_mb")
     val AUTO_WEBTOON = booleanPreferencesKey("auto_webtoon")
+    val SHOW_ADULT = booleanPreferencesKey("show_adult")
 }
 
 data class Prefs(
@@ -44,6 +45,8 @@ data class Prefs(
     val cacheMb: Int = 512,
     /** Long-strip chapters are read in webtoon mode automatically. */
     val autoWebtoon: Boolean = true,
+    /** false = items detected as 18+/NSFW are hidden everywhere. */
+    val showAdult: Boolean = false,
 )
 
 private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, def: E): E =
@@ -68,6 +71,7 @@ class SettingsStore(private val ctx: Context) {
                 groupByFolder = p[K.GROUP] ?: true,
                 cacheMb = p[K.CACHE_MB] ?: 512,
                 autoWebtoon = p[K.AUTO_WEBTOON] ?: true,
+                showAdult = p[K.SHOW_ADULT] ?: false,
             )
         }
 

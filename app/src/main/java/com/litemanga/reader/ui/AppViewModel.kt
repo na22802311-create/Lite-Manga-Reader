@@ -9,6 +9,7 @@ import com.litemanga.reader.R
 import com.litemanga.reader.database.BookmarkWithTitle
 import com.litemanga.reader.database.MangaEntity
 import com.litemanga.reader.library.LibraryRepository
+import com.litemanga.reader.library.isAdult
 import com.litemanga.reader.models.SortOrder
 import com.litemanga.reader.settings.Prefs
 import com.litemanga.reader.settings.PrefsViewModel
@@ -50,10 +51,15 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
 
     val lib: StateFlow<LibState> = combine(repo.manga, query, settings.flow) { all, q, p -> build(all, q, p) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibState())
+    // Bookmarks of hidden (18+) manga are hidden too.
     val bookmarks: StateFlow<List<BookmarkWithTitle>> =
-        repo.bookmarks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        combine(repo.bookmarks, lib) { b, l ->
+            val ids = l.all.mapTo(HashSet()) { it.id }
+            b.filter { it.mangaId in ids }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private fun build(all: List<MangaEntity>, q: String, p: Prefs): LibState {
+    private fun build(src: List<MangaEntity>, q: String, p: Prefs): LibState {
+        val all = if (p.showAdult) src else src.filterNot { it.isAdult() }
         val filtered = if (q.isBlank()) all else all.filter { it.title.contains(q.trim(), ignoreCase = true) || it.folder.contains(q.trim(), ignoreCase = true) }
         val visible = when (p.sort) {
             SortOrder.NAME -> filtered.sortedWith { x, y -> NaturalOrder.compare(x.title, y.title) }

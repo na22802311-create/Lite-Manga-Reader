@@ -5,6 +5,7 @@ import com.litemanga.reader.library.LibItem
 import com.litemanga.reader.library.buildItems
 import com.litemanga.reader.library.cleanTitle
 import com.litemanga.reader.library.label
+import com.litemanga.reader.library.looksAdult
 import com.litemanga.reader.models.MangaFormat
 import com.litemanga.reader.models.SortOrder
 import com.litemanga.reader.reader.EpubParser
@@ -19,6 +20,16 @@ class LogicTest {
     @Test fun naturalOrderSortsNumbersByValue() {
         val sorted = listOf("p10.jpg", "p2.jpg", "P1.jpg", "p02a.jpg").sortedWith(NaturalOrder)
         assertEquals(listOf("P1.jpg", "p2.jpg", "p02a.jpg", "p10.jpg"), sorted)
+    }
+
+    @Test fun adultDetectionByName() {
+        assertTrue(looksAdult("Cool Series 18+", ""))
+        assertTrue(looksAdult("Chapter 01", "My Comic [R-18]"))
+        assertTrue(looksAdult("NSFW pack_a3d984"))
+        assertTrue(looksAdult("Komik Dewasa"))
+        assertFalse(looksAdult("Chapter 18", "Crimson Reset"))
+        assertFalse(looksAdult("Chapter 18+19"))
+        assertFalse(looksAdult("Kedewasaan", "xxxHOLiC"))
     }
 
     @Test fun formatDetection() {

@@ -69,6 +69,18 @@ fun SettingsScreen(vm: AppViewModel) {
         }
 
         SectionDivider()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(stringResource(R.string.show_adult))
+                Text(
+                    stringResource(R.string.show_adult_note),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(p.showAdult, { vm.set(K.SHOW_ADULT, it) })
+        }
+
+        SectionDivider()
         Text(stringResource(R.string.reader_settings), style = MaterialTheme.typography.titleMedium)
         ReaderPrefsPanel(p, vm)
 

@@ -27,3 +27,7 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - Fitur: deteksi seri via nama folder (SeriesGroup/LibItem, SeriesScreen), judul dibersihkan dari suffix `_hash6`.
 - Fitur: chapter berkelanjutan (siblings satu folder, natural order): tombol next/prev, tap maju di halaman terakhir, pill "Lanjut: ...".
 - Repo GitHub: konektor hanya read (403 saat tulis); pengguna upload manual. File yang berubah dikirim sebagai zip patch.
+
+## Update (iterasi 3)
+- Default mode baca = Webtoon (pengguna lama perlu pilih sekali). Webtoon: tarik ke atas di akhir chapter -> otomatis buka chapter berikutnya (tombol "Lanjut" tetap ada).
+- Konten 18+/NSFW: deteksi otomatis dari nama file/folder (library/Adult.kt, tanpa analisis gambar). Pengaturan "Tampilkan konten 18+" (default sembunyi) menyaring Beranda, Library, Riwayat, Favorit, Bookmark, statistik.
