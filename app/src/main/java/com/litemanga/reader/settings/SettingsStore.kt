@@ -24,6 +24,7 @@ object K {
     val GRID = booleanPreferencesKey("grid")
     val GROUP = booleanPreferencesKey("group")
     val CACHE_MB = intPreferencesKey("cache_mb")
+    val AUTO_WEBTOON = booleanPreferencesKey("auto_webtoon")
 }
 
 data class Prefs(
@@ -39,8 +40,10 @@ data class Prefs(
     val gap: Int = 0,
     val keepOn: Boolean = true,
     val grid: Boolean = true,
-    val groupByFolder: Boolean = false,
+    val groupByFolder: Boolean = true,
     val cacheMb: Int = 512,
+    /** Long-strip chapters are read in webtoon mode automatically. */
+    val autoWebtoon: Boolean = true,
 )
 
 private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, def: E): E =
@@ -62,8 +65,9 @@ class SettingsStore(private val ctx: Context) {
                 gap = p[K.GAP] ?: 0,
                 keepOn = p[K.KEEP_ON] ?: true,
                 grid = p[K.GRID] ?: true,
-                groupByFolder = p[K.GROUP] ?: false,
+                groupByFolder = p[K.GROUP] ?: true,
                 cacheMb = p[K.CACHE_MB] ?: 512,
+                autoWebtoon = p[K.AUTO_WEBTOON] ?: true,
             )
         }
 

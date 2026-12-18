@@ -12,6 +12,7 @@ import com.litemanga.reader.database.BookmarkEntity
 import com.litemanga.reader.database.MangaEntity
 import com.litemanga.reader.settings.Prefs
 import com.litemanga.reader.settings.PrefsViewModel
+import com.litemanga.reader.library.chapterOrder
 import com.litemanga.reader.utils.Thumbs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,12 @@ import java.io.FileNotFoundException
 sealed interface ReaderState {
     data object Loading : ReaderState
     data class Error(@StringRes val res: Int) : ReaderState
-    class Ready(val manga: MangaEntity, val pageCount: Int, val loader: PageLoader) : ReaderState
+    class Ready(
+        val manga: MangaEntity, val pageCount: Int, val loader: PageLoader,
+        /** Pages look like long vertical strips -> read as webtoon. */
+        val webtoon: Boolean,
+        val prev: MangaEntity?, val next: MangaEntity?,
+    ) : ReaderState
 }
 
 sealed interface ReaderCmd {
@@ -63,7 +69,8 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
     @OptIn(FlowPreview::class)
     private suspend fun open() {
         try {
-            val limit = settings.flow.first().cacheMb * 1024L * 1024L
+            val p0 = settings.flow.first()
+            val limit = p0.cacheMb * 1024L * 1024L
             val ctx = getApplication<Application>()
             val (m, src) = withContext(Dispatchers.IO) {
                 val m = dao.get(id) ?: throw FileNotFoundException()
@@ -80,13 +87,33 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
             val low = ctx.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
             val loader = PageLoader(id, src, DecodeSpec(w, if (low) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888))
             currentPage.value = (if (startArg >= 0) startArg else m.lastPage).coerceIn(0, src.pageCount - 1)
-            state.value = ReaderState.Ready(m, src.pageCount, loader)
+
+            // Neighbouring chapters = other entries of the same folder, in natural order.
+            val siblings = if (m.folder.isBlank()) emptyList()
+            else chapterOrder(withContext(Dispatchers.IO) { dao.byFolder(m.folder) })
+            val idx = siblings.indexOfFirst { it.id == id }
+            val prev = if (idx > 0) siblings[idx - 1] else null
+            val next = if (idx >= 0) siblings.getOrNull(idx + 1) else null
+            val webtoon = p0.autoWebtoon && looksLikeWebtoon(loader, src.pageCount)
+
+            state.value = ReaderState.Ready(m, src.pageCount, loader, webtoon, prev, next)
             currentPage.debounce(600).collect { save(it) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
             state.value = ReaderState.Error(errorRes(e))
         }
+    }
+
+    /** Samples first / middle / last page: mostly very tall (w/h < 0.5) means a long-strip chapter. */
+    private suspend fun looksLikeWebtoon(loader: PageLoader, count: Int): Boolean {
+        val sample = listOf(0, count / 2, count - 1).distinct()
+        var tall = 0
+        for (i in sample) {
+            val b = loader.load(i) ?: continue
+            if (b.width.toFloat() / b.height < 0.5f) tall++
+        }
+        return tall * 2 > sample.size
     }
 
     private fun errorRes(e: Throwable): Int = when {

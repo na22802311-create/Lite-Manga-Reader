@@ -58,7 +58,17 @@ class MainActivity : AppCompatActivity() {
                             navArgument("id") { type = NavType.LongType },
                             navArgument("page") { type = NavType.IntType; defaultValue = -1 },
                         ),
-                    ) { ReaderScreen(onBack = { nav.popBackStack() }) }
+                    ) {
+                        ReaderScreen(
+                            onBack = { nav.popBackStack() },
+                            // replace the current chapter so Back returns to the list, not the previous chapter
+                            onChapter = { id, page ->
+                                nav.navigate("reader/$id?page=$page") {
+                                    popUpTo("reader/{id}?page={page}") { inclusive = true }
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

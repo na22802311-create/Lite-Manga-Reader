@@ -38,6 +38,10 @@ fun ReaderPrefsPanel(prefs: Prefs, setter: PrefSetter) {
     Column {
         PrefTitle(R.string.reading_mode)
         EnumChips(ReaderMode.entries, prefs.mode, { it.label }) { setter.setEnum(K.MODE, it) }
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.auto_webtoon), Modifier.weight(1f))
+            Switch(prefs.autoWebtoon, { setter.set(K.AUTO_WEBTOON, it) })
+        }
         PrefTitle(R.string.reading_direction)
         EnumChips(ReadingDirection.entries, prefs.direction, { it.label }) { setter.setEnum(K.DIR, it) }
         PrefTitle(R.string.fit_title)

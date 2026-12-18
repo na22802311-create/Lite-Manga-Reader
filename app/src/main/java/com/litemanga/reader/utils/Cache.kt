@@ -31,12 +31,18 @@ object BitmapDecoder {
         (open() ?: return null).use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var s = 1
-        while (bounds.outWidth / (s * 2) >= spec.maxW ||
-            (bounds.outWidth.toLong() / s) * (bounds.outHeight / s) > spec.maxPixels
-        ) s *= 2
+        while (bounds.outWidth / (s * 2) >= spec.maxW) s *= 2
+        var cfg = spec.cfg
+        var cap = spec.maxPixels.toLong()
+        // Very tall strips: use 16-bit pixels and a 2x budget instead of shrinking below screen width.
+        if ((bounds.outWidth.toLong() / s) * (bounds.outHeight / s) > cap && cfg == Bitmap.Config.ARGB_8888) {
+            cfg = Bitmap.Config.RGB_565
+            cap *= 2
+        }
+        while ((bounds.outWidth.toLong() / s) * (bounds.outHeight / s) > cap) s *= 2
         val opts = BitmapFactory.Options().apply {
             inSampleSize = s
-            inPreferredConfig = spec.cfg
+            inPreferredConfig = cfg
         }
         return (open() ?: return null).use { BitmapFactory.decodeStream(it, null, opts) }
     }

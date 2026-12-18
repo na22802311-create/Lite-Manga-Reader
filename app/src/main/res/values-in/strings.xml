@@ -18,7 +18,7 @@
     <string name="sort_newest">Terbaru</string>
     <string name="sort_last_read">Terakhir dibaca</string>
     <string name="toggle_view">Grid / daftar</string>
-    <string name="group_by_folder">Kelompokkan per folder</string>
+    <string name="group_by_folder">Kelompokkan chapter jadi seri (per folder)</string>
     <string name="folder_imported">File impor</string>
     <string name="import_manga">Impor manga</string>
     <string name="import_files">Pilih file</string>
@@ -109,4 +109,17 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="stat_pages">Halaman dibaca</string>
     <string name="about">Tentang</string>
     <string name="about_text">Lite Manga Reader bekerja sepenuhnya offline. Tanpa izin internet, tanpa akun, tanpa iklan, dan tidak mengumpulkan data. Semua tersimpan di perangkat ini.</string>
+    <string name="auto_webtoon">Mode webtoon otomatis untuk gambar panjang</string>
+    <string name="next_chapter">Chapter berikutnya</string>
+    <string name="prev_chapter">Chapter sebelumnya</string>
+    <string name="next_chapter_title">Lanjut: %1$s</string>
+    <string name="chapters_n">%1$d ch</string>
+    <string name="series_info">%1$d chapter · %2$d selesai</string>
+    <string name="start_with">Mulai: %1$s</string>
+    <string name="continue_with">Lanjutkan: %1$s</string>
+    <string name="chapter_unread">Belum dibaca</string>
+    <string name="chapter_finished">Selesai</string>
+    <string name="chapter_progress">Halaman %1$d dari %2$d</string>
+    <string name="remove_series">Keluarkan seri dari library</string>
+    <string name="remove_series_confirm">Semua %1$d chapter dikeluarkan dari aplikasi saja. File asli tidak dihapus.</string>
 </resources>

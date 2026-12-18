@@ -18,7 +18,7 @@
     <string name="sort_newest">Newest</string>
     <string name="sort_last_read">Last read</string>
     <string name="toggle_view">Grid / list</string>
-    <string name="group_by_folder">Group by folder</string>
+    <string name="group_by_folder">Group chapters into series (by folder)</string>
     <string name="folder_imported">Imported files</string>
     <string name="import_manga">Import manga</string>
     <string name="import_files">Choose files</string>
@@ -109,4 +109,17 @@ Tap “Import manga” to add files or scan a folder.</string>
     <string name="stat_pages">Pages read</string>
     <string name="about">About</string>
     <string name="about_text">Lite Manga Reader works fully offline. It has no internet permission, no account, no ads and collects no data. Everything is stored on this device.</string>
+    <string name="auto_webtoon">Auto webtoon mode for long strips</string>
+    <string name="next_chapter">Next chapter</string>
+    <string name="prev_chapter">Previous chapter</string>
+    <string name="next_chapter_title">Next: %1$s</string>
+    <string name="chapters_n">%1$d ch</string>
+    <string name="series_info">%1$d chapters · %2$d finished</string>
+    <string name="start_with">Start: %1$s</string>
+    <string name="continue_with">Continue: %1$s</string>
+    <string name="chapter_unread">Unread</string>
+    <string name="chapter_finished">Finished</string>
+    <string name="chapter_progress">Page %1$d of %2$d</string>
+    <string name="remove_series">Remove series from library</string>
+    <string name="remove_series_confirm">All %1$d chapters are removed from the app only. Original files are not deleted.</string>
 </resources>

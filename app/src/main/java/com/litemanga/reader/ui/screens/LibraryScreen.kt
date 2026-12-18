@@ -3,7 +3,6 @@ package com.litemanga.reader.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -30,10 +29,11 @@ import com.litemanga.reader.models.SortOrder
 import com.litemanga.reader.settings.K
 import com.litemanga.reader.ui.AppViewModel
 import com.litemanga.reader.ui.components.*
-import com.litemanga.reader.utils.NaturalOrder
+import com.litemanga.reader.library.LibItem
+import com.litemanga.reader.library.buildItems
 
 @Composable
-fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
+fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit, onOpenSeries: (String) -> Unit) {
     val lib by vm.lib.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
@@ -85,48 +85,37 @@ fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
         if (lib.loaded && lib.visible.isEmpty()) {
             EmptyState(if (lib.all.isEmpty()) R.string.library_empty else R.string.no_results, Modifier.weight(1f))
         } else {
-            MangaCollection(lib.visible, p.grid, p.groupByFolder, actions, onOpen)
+            MangaCollection(lib.visible, p.grid, p.groupByFolder, p.sort, actions, onOpen, onOpenSeries, vm::removeSeries)
         }
     }
 }
 
-/** Grid or list of manga, optionally grouped under folder headers. Shared by Library and Favorites. */
+/** Grid or list of manga. With [grouped], folders holding several chapters collapse into one series card. */
 @Composable
 fun MangaCollection(
-    list: List<MangaEntity>, grid: Boolean, grouped: Boolean, actions: MangaActions, onOpen: (Long, Int) -> Unit,
+    list: List<MangaEntity>, grid: Boolean, grouped: Boolean, sort: SortOrder, actions: MangaActions,
+    onOpen: (Long, Int) -> Unit, onOpenSeries: (String) -> Unit, onRemoveSeries: (List<MangaEntity>) -> Unit,
 ) {
-    val importedLabel = stringResource(R.string.folder_imported)
-    val sections: List<Pair<String?, List<MangaEntity>>> =
-        if (!grouped) listOf(null to list)
-        else list.groupBy { it.folder.ifBlank { importedLabel } }.toList()
-            .sortedWith { a, b -> NaturalOrder.compare(a.first, b.first) }
-
+    val entries = remember(list, grouped, sort) { buildItems(list, grouped, sort) }
     if (grid) {
         LazyVerticalGrid(
             GridCells.Adaptive(108.dp), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            sections.forEach { (title, group) ->
-                if (title != null) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "h:$title") {
-                        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                    }
+            items(entries, key = { it.key }) { item ->
+                when (item) {
+                    is LibItem.Single -> MangaCard(item.m, actions) { onOpen(item.m.id, -1) }
+                    is LibItem.Series -> SeriesCard(item.g, onRemoveSeries) { onOpenSeries(item.g.name) }
                 }
-                items(group, key = { it.id }) { m -> MangaCard(m, actions) { onOpen(m.id, -1) } }
             }
         }
     } else {
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-            sections.forEach { (title, group) ->
-                if (title != null) {
-                    item(key = "h:$title") {
-                        Text(
-                            title, Modifier.padding(top = 12.dp, bottom = 4.dp),
-                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+            items(entries, key = { it.key }) { item ->
+                when (item) {
+                    is LibItem.Single -> MangaRow(item.m, actions) { onOpen(item.m.id, -1) }
+                    is LibItem.Series -> SeriesRow(item.g, onRemoveSeries) { onOpenSeries(item.g.name) }
                 }
-                items(group, key = { it.id }) { m -> MangaRow(m, actions) { onOpen(m.id, -1) } }
             }
         }
     }

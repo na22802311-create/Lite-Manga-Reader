@@ -32,6 +32,7 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 @Composable
 fun MainScaffold(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var series by rememberSaveable { mutableStateOf<String?>(null) }
     val snack = remember { SnackbarHostState() }
     val ctx = LocalContext.current
     val busy by vm.busy.collectAsStateWithLifecycle()
@@ -46,7 +47,7 @@ fun MainScaffold(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
             NavigationBar {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
-                        selected = tab == t, onClick = { tab = t },
+                        selected = tab == t, onClick = { tab = t; series = null },
                         icon = { Icon(t.icon, null) },
                         label = { Text(stringResource(t.label), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                     )
@@ -63,9 +64,12 @@ fun MainScaffold(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
                 )
             }
             Box(Modifier.weight(1f)) {
-                when (tab) {
+                val openSeries = series
+                if (openSeries != null) {
+                    SeriesScreen(openSeries, vm, onBack = { series = null }, onOpen = onOpen)
+                } else when (tab) {
                     Tab.HOME -> HomeScreen(vm, onOpen, onSearch = { vm.openSearch(); tab = Tab.LIBRARY })
-                    Tab.LIBRARY -> LibraryScreen(vm, onOpen)
+                    Tab.LIBRARY -> LibraryScreen(vm, onOpen, onOpenSeries = { series = it })
                     Tab.HISTORY -> HistoryScreen(vm, onOpen)
                     Tab.FAVORITES -> FavoritesScreen(vm, onOpen)
                     Tab.SETTINGS -> SettingsScreen(vm)

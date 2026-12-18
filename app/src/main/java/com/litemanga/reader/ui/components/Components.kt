@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.litemanga.reader.R
 import com.litemanga.reader.database.MangaEntity
+import com.litemanga.reader.library.SeriesGroup
+import com.litemanga.reader.library.label
 import com.litemanga.reader.models.MangaFormat
 import com.litemanga.reader.ui.AppViewModel
 import com.litemanga.reader.utils.Thumbs
@@ -88,7 +90,7 @@ fun MangaMenu(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifi
 }
 
 @Composable
-fun MangaCard(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun MangaCard(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifier, showSeries: Boolean = true, onClick: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
         Box {
             Cover(m, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)))
@@ -112,21 +114,21 @@ fun MangaCard(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifi
             }
         }
         Text(
-            m.title, Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp), maxLines = 2,
+            m.label(showSeries), Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp), maxLines = 2,
             overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge,
         )
     }
 }
 
 @Composable
-fun MangaRow(m: MangaEntity, actions: MangaActions, subtitle: String? = null, onClick: () -> Unit) {
+fun MangaRow(m: MangaEntity, actions: MangaActions, subtitle: String? = null, showSeries: Boolean = true, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Cover(m, Modifier.width(56.dp).height(80.dp).clip(RoundedCornerShape(10.dp)))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(m.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            Text(m.label(showSeries), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
             Text(
                 subtitle ?: infoLine(m), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -172,5 +174,82 @@ fun EmptyState(text: Int, modifier: Modifier = Modifier) {
             stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
+    }
+}
+
+@Composable
+private fun SeriesMenu(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, modifier: Modifier = Modifier, tint: Color = Color.Unspecified) {
+    var open by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton({ open = true }, Modifier.size(36.dp)) { Icon(Icons.Filled.MoreVert, null, tint = tint) }
+        DropdownMenu(open, { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_series)) },
+                onClick = { open = false; confirm = true },
+            )
+        }
+    }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(g.name) },
+            text = { Text(stringResource(R.string.remove_series_confirm, g.chapters.size)) },
+            confirmButton = { TextButton({ confirm = false; onRemove(g.chapters) }) { Text(stringResource(R.string.remove)) } },
+            dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** One card for a whole folder of chapters. */
+@Composable
+fun SeriesCard(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
+        Box {
+            Cover(g.cover, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)))
+            Text(
+                stringResource(R.string.chapters_n, g.chapters.size),
+                Modifier.align(Alignment.BottomStart).padding(6.dp)
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall,
+            )
+            SeriesMenu(
+                g, onRemove,
+                Modifier.align(Alignment.TopEnd).padding(2.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                tint = Color.White,
+            )
+            if (g.progress > 0f) {
+                LinearProgressIndicator(
+                    progress = { g.progress },
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp),
+                )
+            }
+        }
+        Text(
+            g.name, Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp), maxLines = 2,
+            overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+@Composable
+fun SeriesRow(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(g.cover, Modifier.width(56.dp).height(80.dp).clip(RoundedCornerShape(10.dp)))
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(g.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.series_info, g.chapters.size, g.finished),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (g.progress > 0f) {
+                LinearProgressIndicator(progress = { g.progress }, modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp))
+            }
+        }
+        SeriesMenu(g, onRemove)
     }
 }

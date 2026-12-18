@@ -21,3 +21,9 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - [x] Seluruh kode, resource (EN/ID), unit test, README, workflow ditulis.
 - [ ] BELUM dikompilasi (sandbox tanpa akses Maven/Google). Langkah berikutnya: push ke GitHub → lihat Actions → perbaiki error kompilasi jika ada.
 - Ide lanjutan: ikon launcher adaptif, region decoding untuk gambar sangat tinggi, detail manga/bab, keystore rilis.
+
+## Update (iterasi 2)
+- Bug: halaman webtoon (strip tinggi) tampil sempit di mode Single/Fit screen -> kini auto-deteksi strip panjang => mode Webtoon penuh lebar (`autoWebtoon`, default ON). Decoder untuk gambar sangat tinggi pakai RGB_565 + budget 2x agar lebar tidak diperkecil.
+- Fitur: deteksi seri via nama folder (SeriesGroup/LibItem, SeriesScreen), judul dibersihkan dari suffix `_hash6`.
+- Fitur: chapter berkelanjutan (siblings satu folder, natural order): tombol next/prev, tap maju di halaman terakhir, pill "Lanjut: ...".
+- Repo GitHub: konektor hanya read (403 saat tulis); pengguna upload manual. File yang berubah dikirim sebagai zip patch.

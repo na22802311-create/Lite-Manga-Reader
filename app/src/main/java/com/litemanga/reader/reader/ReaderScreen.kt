@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,6 +52,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.litemanga.reader.R
+import com.litemanga.reader.library.label
 import com.litemanga.reader.models.*
 import com.litemanga.reader.settings.Prefs
 import kotlinx.coroutines.launch
@@ -61,7 +64,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-fun ReaderScreen(onBack: () -> Unit, vm: ReaderViewModel = viewModel()) {
+fun ReaderScreen(onBack: () -> Unit, onChapter: (Long, Int) -> Unit, vm: ReaderViewModel = viewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     var showUi by remember { mutableStateOf(false) }
@@ -85,7 +88,7 @@ fun ReaderScreen(onBack: () -> Unit, vm: ReaderViewModel = viewModel()) {
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = onBack) { Text(stringResource(R.string.back)) }
             }
-            is ReaderState.Ready -> ReaderContent(s, prefs, vm, showUi, { showUi = it }, onBack)
+            is ReaderState.Ready -> ReaderContent(s, prefs, vm, showUi, { showUi = it }, onBack, onChapter)
         }
     }
 }
@@ -131,28 +134,38 @@ private enum class Sheet { SETTINGS, BOOKMARKS }
 @Composable
 private fun ReaderContent(
     s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel,
-    showUi: Boolean, setUi: (Boolean) -> Unit, onBack: () -> Unit,
+    showUi: Boolean, setUi: (Boolean) -> Unit, onBack: () -> Unit, onChapter: (Long, Int) -> Unit,
 ) {
     val page by vm.currentPage.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val rtl = prefs.direction == ReadingDirection.RTL
-    val vertical = prefs.mode == ReaderMode.VERTICAL || prefs.mode == ReaderMode.WEBTOON
+    // Long-strip chapters are shown as webtoon (full width) unless auto-detect is switched off.
+    val mode = if (s.webtoon && prefs.autoWebtoon) ReaderMode.WEBTOON else prefs.mode
+    val vertical = mode == ReaderMode.VERTICAL || mode == ReaderMode.WEBTOON
     val barColor = Color.Black.copy(alpha = 0.82f)
+    val atEnd = page >= s.pageCount - 1 || (mode == ReaderMode.TWO_PAGE && page + 1 >= s.pageCount - 1)
+    val next = s.next
+    val prev = s.prev
 
-    // Tap zones: 30% / 40% / 30%. Center toggles the controls.
+    // Tap zones: 30% / 40% / 30%. Center toggles the controls. Forward tap on the last page opens the next chapter.
     val onTap: (Offset, IntSize) -> Unit = { p, size ->
         val f = if (vertical) p.y / size.height else p.x / size.width
         val forward = if (vertical || !rtl) 1 else -1
+        val delta = when {
+            f < 0.3f -> -forward
+            f > 0.7f -> forward
+            else -> 0
+        }
         when {
-            f < 0.3f -> vm.step(-forward)
-            f > 0.7f -> vm.step(forward)
-            else -> setUi(!showUi)
+            delta == 0 -> setUi(!showUi)
+            delta > 0 && atEnd && next != null -> onChapter(next.id, 0)
+            else -> vm.step(delta)
         }
     }
 
     Box(Modifier.fillMaxSize()) {
-        key(prefs.mode, prefs.direction) { ReaderBody(s, prefs, vm, onTap) }
+        key(mode, prefs.direction) { ReaderBody(mode, s, prefs, vm, onTap) }
 
         AnimatedVisibility(showUi, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
             Row(
@@ -161,7 +174,7 @@ private fun ReaderContent(
             ) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
                 Text(
-                    s.manga.title, Modifier.weight(1f), color = Color.White, maxLines = 1,
+                    s.manga.label(), Modifier.weight(1f), color = Color.White, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -190,7 +203,33 @@ private fun ReaderContent(
                         valueRange = 0f..(s.pageCount - 1).toFloat(),
                     )
                 }
-                Text("${(drag?.toInt() ?: page) + 1} / ${s.pageCount}", color = Color.White)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (prev != null || next != null) {
+                        IconButton({ prev?.let { onChapter(it.id, -1) } }, enabled = prev != null) {
+                            Icon(Icons.Filled.SkipPrevious, stringResource(R.string.prev_chapter), tint = Color.White.copy(alpha = if (prev != null) 1f else 0.3f))
+                        }
+                    }
+                    Text(
+                        "${(drag?.toInt() ?: page) + 1} / ${s.pageCount}", Modifier.weight(1f),
+                        color = Color.White, textAlign = TextAlign.Center,
+                    )
+                    if (prev != null || next != null) {
+                        IconButton({ next?.let { onChapter(it.id, 0) } }, enabled = next != null) {
+                            Icon(Icons.Filled.SkipNext, stringResource(R.string.next_chapter), tint = Color.White.copy(alpha = if (next != null) 1f else 0.3f))
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!showUi && atEnd && next != null) {
+            Button(
+                onClick = { onChapter(next.id, 0) },
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 40.dp),
+            ) {
+                Text(stringResource(R.string.next_chapter_title, next.label(false)), maxLines = 1)
+                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Filled.SkipNext, null)
             }
         }
 
@@ -230,8 +269,8 @@ private fun ReaderContent(
 }
 
 @Composable
-private fun ReaderBody(s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel, onTap: (Offset, IntSize) -> Unit) {
-    when (prefs.mode) {
+private fun ReaderBody(mode: ReaderMode, s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel, onTap: (Offset, IntSize) -> Unit) {
+    when (mode) {
         ReaderMode.SINGLE -> Paged(false, false, s, prefs, vm, onTap)
         ReaderMode.TWO_PAGE -> Paged(false, true, s, prefs, vm, onTap)
         ReaderMode.VERTICAL -> Paged(true, false, s, prefs, vm, onTap)

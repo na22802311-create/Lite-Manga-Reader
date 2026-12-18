@@ -1,6 +1,12 @@
 package com.litemanga.reader
 
+import com.litemanga.reader.database.MangaEntity
+import com.litemanga.reader.library.LibItem
+import com.litemanga.reader.library.buildItems
+import com.litemanga.reader.library.cleanTitle
+import com.litemanga.reader.library.label
 import com.litemanga.reader.models.MangaFormat
+import com.litemanga.reader.models.SortOrder
 import com.litemanga.reader.reader.EpubParser
 import com.litemanga.reader.utils.NaturalOrder
 import org.junit.Assert.assertEquals
@@ -58,5 +64,28 @@ class LogicTest {
     @Test fun epubWithoutMetadataFallsBackToNaturalOrder() {
         val names = listOf("img/10.jpg", "img/2.jpg", "x.txt")
         assertEquals(listOf("img/2.jpg", "img/10.jpg"), EpubParser.pageOrder(names) { null })
+    }
+
+    private fun ch(id: Long, title: String, folder: String) =
+        MangaEntity(id = id, uri = "u$id", title = title, format = "ZIP", folder = folder, addedAt = id)
+
+    @Test fun cleanTitleStripsDownloaderHash() {
+        assertEquals("Chapter 01", cleanTitle("Chapter 01_a3d984"))
+        assertEquals("Chapter 02", cleanTitle("Chapter 02_166218"))
+        assertEquals("Chapter 1", cleanTitle("Chapter 1"))
+    }
+
+    @Test fun foldersBecomeSeriesInChapterOrder() {
+        val list = listOf(
+            ch(1, "Chapter 10_aaaaaa", "Crimson Reset"), ch(2, "Chapter 02_bbbbbb", "Crimson Reset"),
+            ch(3, "Chapter 01_cccccc", "Crimson Reset"), ch(4, "One shot", "Lonely"), ch(5, "Loose file", ""),
+        )
+        val items = buildItems(list, true, SortOrder.NAME)
+        assertEquals(3, items.size)
+        val series = items.filterIsInstance<LibItem.Series>().single()
+        assertEquals("Crimson Reset", series.g.name)
+        assertEquals(listOf(3L, 2L, 1L), series.g.chapters.map { it.id })
+        assertEquals("Crimson Reset · Chapter 01", series.g.chapters.first().label())
+        assertEquals(5, buildItems(list, false, SortOrder.NAME).size)
     }
 }

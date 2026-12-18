@@ -41,6 +41,7 @@ interface MangaDao {
     @Query("SELECT * FROM manga") suspend fun snapshot(): List<MangaEntity>
     @Query("SELECT * FROM manga WHERE id = :id") suspend fun get(id: Long): MangaEntity?
     @Query("SELECT * FROM manga WHERE uri = :uri") suspend fun byUri(uri: String): MangaEntity?
+    @Query("SELECT * FROM manga WHERE folder = :folder") suspend fun byFolder(folder: String): List<MangaEntity>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(m: MangaEntity): Long
     @Query("UPDATE manga SET favorite = :fav WHERE id = :id") suspend fun setFavorite(id: Long, fav: Boolean)
     @Query("UPDATE manga SET lastPage = :page, maxPage = MAX(maxPage, :page), lastReadAt = :time WHERE id = :id")

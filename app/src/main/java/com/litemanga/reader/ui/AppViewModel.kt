@@ -54,7 +54,7 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
         repo.bookmarks.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private fun build(all: List<MangaEntity>, q: String, p: Prefs): LibState {
-        val filtered = if (q.isBlank()) all else all.filter { it.title.contains(q.trim(), ignoreCase = true) }
+        val filtered = if (q.isBlank()) all else all.filter { it.title.contains(q.trim(), ignoreCase = true) || it.folder.contains(q.trim(), ignoreCase = true) }
         val visible = when (p.sort) {
             SortOrder.NAME -> filtered.sortedWith { x, y -> NaturalOrder.compare(x.title, y.title) }
             SortOrder.NEWEST -> filtered.sortedByDescending { it.addedAt }
@@ -111,6 +111,9 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
 
     fun toggleFavorite(m: MangaEntity) { viewModelScope.launch { repo.setFavorite(m.id, !m.favorite) } }
     fun remove(m: MangaEntity) { viewModelScope.launch { repo.remove(m.id); say(R.string.removed_from_library) } }
+    fun removeSeries(list: List<MangaEntity>) {
+        viewModelScope.launch { list.forEach { repo.remove(it.id) }; say(R.string.removed_from_library) }
+    }
     fun clearHistory() { viewModelScope.launch { repo.clearHistory() } }
     fun deleteBookmark(b: BookmarkWithTitle) { viewModelScope.launch { repo.deleteBookmark(b.mangaId, b.page) } }
 

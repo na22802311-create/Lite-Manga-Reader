@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litemanga.reader.R
+import com.litemanga.reader.models.SortOrder
 import com.litemanga.reader.ui.AppViewModel
 import com.litemanga.reader.ui.components.*
 
@@ -39,7 +40,7 @@ fun FavoritesScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
         }
         if (tab == 0) {
             if (lib.favorites.isEmpty()) EmptyState(R.string.favorites_empty, Modifier.weight(1f))
-            else MangaCollection(lib.favorites, prefs?.grid ?: true, false, actions, onOpen)
+            else MangaCollection(lib.favorites, prefs?.grid ?: true, false, SortOrder.NAME, actions, onOpen, {}, {})
         } else {
             if (bookmarks.isEmpty()) {
                 EmptyState(R.string.bookmarks_empty, Modifier.weight(1f))

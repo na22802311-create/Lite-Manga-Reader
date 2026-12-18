@@ -23,6 +23,12 @@ Pembaca manga/manhwa/manhua/komik **lokal** untuk Android — ringan, minimalis,
 Folder berisi gambar lepas juga dibaca sebagai satu manga (saat **Pindai folder**).
 Format lain → pesan "tidak didukung".
 
+## Seri, chapter, dan webtoon
+- **Deteksi lewat nama folder:** saat *Pindai folder*, tiap sub-folder (mis. `Crimson Reset/`) dianggap satu **seri**; file `Chapter 01_a3d984.cbz` dst. menjadi chapter-nya. Di Library, folder berisi ≥2 chapter tampil sebagai satu kartu seri (tombol folder di header mengaktifkan/mematikan pengelompokan). Ketuk seri → daftar chapter + tombol *Lanjutkan*.
+- Suffix hash downloader (`_a3d984`) disembunyikan di tampilan; file asli tidak diubah.
+- **Lanjut otomatis ke chapter berikutnya:** di halaman terakhir muncul tombol *Berikutnya*; ketuk area "maju" sekali lagi di halaman terakhir juga pindah chapter. Bar bawah punya tombol chapter sebelumnya/berikutnya. Urutan chapter = natural sort nama (Chapter 2 < Chapter 10).
+- **Webtoon otomatis:** bila halaman berupa strip panjang (lebar/tinggi < 0,5), chapter dibuka penuh lebar dalam mode Webtoon. Bisa dimatikan di pengaturan membaca.
+
 ## Cara kerja ringan
 - Halaman didecode satu per satu dengan *sub-sampling* ke lebar layar; maksimal 2 decode paralel; cache bitmap dibatasi byte (≈ 1/6 heap); tetangga ±2 halaman diprefetch.
 - RGB_565 otomatis di perangkat *low-RAM*.
