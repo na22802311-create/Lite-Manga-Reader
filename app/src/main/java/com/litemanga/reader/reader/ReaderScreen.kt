@@ -40,6 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -165,7 +169,7 @@ private fun ReaderContent(
     }
 
     Box(Modifier.fillMaxSize()) {
-        key(mode, prefs.direction) { ReaderBody(mode, s, prefs, vm, onTap) }
+        key(mode, prefs.direction) { ReaderBody(mode, s, prefs, vm, onTap) { next?.let { onChapter(it.id, 0) } } }
 
         AnimatedVisibility(showUi, Modifier.align(Alignment.TopCenter), enter = fadeIn(), exit = fadeOut()) {
             Row(
@@ -269,13 +273,16 @@ private fun ReaderContent(
 }
 
 @Composable
-private fun ReaderBody(mode: ReaderMode, s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel, onTap: (Offset, IntSize) -> Unit) {
+private fun ReaderBody(
+    mode: ReaderMode, s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel,
+    onTap: (Offset, IntSize) -> Unit, onNext: () -> Unit,
+) {
     when (mode) {
         ReaderMode.SINGLE -> Paged(false, false, s, prefs, vm, onTap)
         ReaderMode.TWO_PAGE -> Paged(false, true, s, prefs, vm, onTap)
         ReaderMode.VERTICAL -> Paged(true, false, s, prefs, vm, onTap)
-        ReaderMode.HORIZONTAL -> Continuous(false, s, prefs, vm, onTap)
-        ReaderMode.WEBTOON -> Continuous(true, s, prefs, vm, onTap)
+        ReaderMode.HORIZONTAL -> Continuous(false, s, prefs, vm, onTap, onNext)
+        ReaderMode.WEBTOON -> Continuous(true, s, prefs, vm, onTap, onNext)
     }
 }
 
@@ -336,11 +343,29 @@ private fun Spread(first: Int, total: Int, loader: PageLoader, rtl: Boolean, tin
 
 @Composable
 private fun Continuous(
-    vertical: Boolean, s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel, onTap: (Offset, IntSize) -> Unit,
+    vertical: Boolean, s: ReaderState.Ready, prefs: Prefs, vm: ReaderViewModel,
+    onTap: (Offset, IntSize) -> Unit, onNext: () -> Unit,
 ) {
     val total = s.pageCount
     val rtl = prefs.direction == ReadingDirection.RTL
     val list = rememberLazyListState(initialFirstVisibleItemIndex = vm.currentPage.value.coerceIn(0, total - 1))
+    val goNext by rememberUpdatedState(onNext)
+    val pullPx = with(LocalDensity.current) { 96.dp.toPx() }
+    // Webtoon: keep dragging up past the end of the chapter -> open the next one (once).
+    val autoNext = remember(list) {
+        object : NestedScrollConnection {
+            var pull = 0f
+            var fired = false
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                if (available.y < 0f && !list.canScrollForward) {
+                    pull -= available.y
+                    if (pull > pullPx && !fired) { fired = true; goNext() }
+                } else pull = 0f
+                return Offset.Zero
+            }
+        }
+    }
 
     LaunchedEffect(list) {
         snapshotFlow {
@@ -361,7 +386,7 @@ private fun Continuous(
 
     if (vertical) {
         ZoomBox(Modifier.fillMaxSize(), scroll = list, onTap = onTap) {
-            LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(prefs.gap.dp)) {
+            LazyColumn(Modifier.fillMaxSize().nestedScroll(autoNext), state = list, verticalArrangement = Arrangement.spacedBy(prefs.gap.dp)) {
                 items(total, key = { it }) { i ->
                     PageView(i, s.loader, PageLayout.WEBTOON, Modifier.fillMaxWidth(), tint = prefs.bg.content)
                 }

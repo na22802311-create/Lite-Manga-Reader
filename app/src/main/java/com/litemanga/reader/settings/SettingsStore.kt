@@ -29,7 +29,7 @@ object K {
 
 data class Prefs(
     val theme: ThemeMode = ThemeMode.SYSTEM,
-    val mode: ReaderMode = ReaderMode.SINGLE,
+    val mode: ReaderMode = ReaderMode.WEBTOON,
     val direction: ReadingDirection = ReadingDirection.RTL,
     val bg: ReaderBg = ReaderBg.BLACK,
     val fit: FitMode = FitMode.SCREEN,
@@ -55,7 +55,7 @@ class SettingsStore(private val ctx: Context) {
         .map { p ->
             Prefs(
                 theme = p.enum(K.THEME, ThemeMode.SYSTEM),
-                mode = p.enum(K.MODE, ReaderMode.SINGLE),
+                mode = p.enum(K.MODE, ReaderMode.WEBTOON),
                 direction = p.enum(K.DIR, ReadingDirection.RTL),
                 bg = p.enum(K.BG, ReaderBg.BLACK),
                 fit = p.enum(K.FIT, FitMode.SCREEN),
