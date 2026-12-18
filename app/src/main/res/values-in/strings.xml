@@ -111,7 +111,7 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="about_text">Lite Manga Reader bekerja sepenuhnya offline. Tanpa izin internet, tanpa akun, tanpa iklan, dan tidak mengumpulkan data. Semua tersimpan di perangkat ini.</string>
     <string name="auto_webtoon">Mode webtoon otomatis untuk gambar panjang</string>
     <string name="show_adult">Tampilkan konten 18+ / NSFW</string>
-    <string name="show_adult_note">Terdeteksi otomatis dari nama file dan folder (mis. 18+, R18, NSFW, hentai, dewasa). Disembunyikan secara bawaan.</string>
+    <string name="show_adult_note">Terdeteksi otomatis dari nama file, folder, dan situs sumber (mis. 18+, R18, NSFW, hentai, doujin, uncensored, dewasa). Disembunyikan secara bawaan.</string>
     <string name="next_chapter">Chapter berikutnya</string>
     <string name="prev_chapter">Chapter sebelumnya</string>
     <string name="next_chapter_title">Lanjut: %1$s</string>

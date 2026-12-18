@@ -4,6 +4,7 @@ import com.litemanga.reader.database.MangaEntity
 import com.litemanga.reader.library.LibItem
 import com.litemanga.reader.library.buildItems
 import com.litemanga.reader.library.cleanTitle
+import com.litemanga.reader.library.isAdult
 import com.litemanga.reader.library.label
 import com.litemanga.reader.library.looksAdult
 import com.litemanga.reader.models.MangaFormat
@@ -30,6 +31,19 @@ class LogicTest {
         assertFalse(looksAdult("Chapter 18", "Crimson Reset"))
         assertFalse(looksAdult("Chapter 18+19"))
         assertFalse(looksAdult("Kedewasaan", "xxxHOLiC"))
+        // source-site folders
+        assertTrue(looksAdult("Doujindesu (ID)"))
+        assertTrue(looksAdult("NHentai.xxx (ALL)"))
+        assertTrue(looksAdult("Manhwa18.cc (ALL)"))
+        assertTrue(looksAdult("Uncensored Manga (EN)"))
+        assertFalse(looksAdult("MG Komik (ID)", "West Manga (ID)", "ComicLand (EN)", "KomikIndoID (ID)"))
+    }
+
+    @Test fun adultDetectionUsesSourceFolderInPath() {
+        val uri = "content://x/tree/a/document/primary%3AMH%2Fdownloads%2FDoujindesu%20(ID)%2FLove%20Quest%2FChapter%2001.cbz"
+        assertTrue(MangaEntity(uri = uri, title = "Chapter 01", format = "ZIP", folder = "Love Quest", addedAt = 0).isAdult())
+        val ok = "content://x/tree/a/document/primary%3AMH%2Fdownloads%2FMG%20Komik%20(ID)%2FCrimson%20Reset%2FChapter%2001.cbz"
+        assertFalse(MangaEntity(uri = ok, title = "Chapter 01", format = "ZIP", folder = "Crimson Reset", addedAt = 0).isAdult())
     }
 
     @Test fun formatDetection() {

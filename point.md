@@ -31,3 +31,4 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 ## Update (iterasi 3)
 - Default mode baca = Webtoon (pengguna lama perlu pilih sekali). Webtoon: tarik ke atas di akhir chapter -> otomatis buka chapter berikutnya (tombol "Lanjut" tetap ada).
 - Konten 18+/NSFW: deteksi otomatis dari nama file/folder (library/Adult.kt, tanpa analisis gambar). Pengaturan "Tampilkan konten 18+" (default sembunyi) menyaring Beranda, Library, Riwayat, Favorit, Bookmark, statistik.
+- Deteksi 18+ diperluas: ikut mengecek jalur file lengkap (nama folder situs sumber, mis. Doujindesu, NHentai, Manhwa18, Uncensored) dan kata doujin/hentai/uncensored tanpa batas kata.
