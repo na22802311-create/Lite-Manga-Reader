@@ -36,7 +36,8 @@ class LogicTest {
         assertTrue(looksAdult("NHentai.xxx (ALL)"))
         assertTrue(looksAdult("Manhwa18.cc (ALL)"))
         assertTrue(looksAdult("Uncensored Manga (EN)"))
-        assertFalse(looksAdult("MG Komik (ID)", "West Manga (ID)", "ComicLand (EN)", "KomikIndoID (ID)"))
+        assertTrue(looksAdult("ComicLand (EN)"))
+        assertFalse(looksAdult("MG Komik (ID)", "West Manga (ID)", "KomikIndoID (ID)"))
     }
 
     @Test fun adultDetectionUsesSourceFolderInPath() {
