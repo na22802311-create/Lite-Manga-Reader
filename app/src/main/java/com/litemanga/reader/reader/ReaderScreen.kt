@@ -142,8 +142,6 @@ private fun ReaderContent(
 ) {
     val page by vm.currentPage.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
-    val active by vm.active.collectAsStateWithLifecycle()
-    val merged by vm.segs.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val rtl = prefs.direction == ReadingDirection.RTL
     // Long-strip chapters are shown as webtoon (full width) unless auto-detect is switched off.
@@ -180,7 +178,7 @@ private fun ReaderContent(
             ) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
                 Text(
-                    (active?.manga ?: s.manga).label(), Modifier.weight(1f), color = Color.White, maxLines = 1,
+                    s.manga.label(), Modifier.weight(1f), color = Color.White, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -216,7 +214,7 @@ private fun ReaderContent(
                         }
                     }
                     Text(
-                        "${active?.let { it.page + 1 } ?: ((drag?.toInt() ?: page) + 1)} / ${active?.count ?: s.pageCount}", Modifier.weight(1f),
+                        "${(drag?.toInt() ?: page) + 1} / ${s.pageCount}", Modifier.weight(1f),
                         color = Color.White, textAlign = TextAlign.Center,
                     )
                     if (prev != null || next != null) {
@@ -228,7 +226,7 @@ private fun ReaderContent(
             }
         }
 
-        if (!showUi && atEnd && next != null && merged.isEmpty()) {
+        if (!showUi && atEnd && next != null) {
             Button(
                 onClick = { onChapter(next.id, 0) },
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 40.dp),
@@ -241,7 +239,7 @@ private fun ReaderContent(
 
         if (!showUi) {
             Text(
-                "${active?.let { it.page + 1 } ?: (page + 1)} / ${active?.count ?: s.pageCount}", color = Color.White,
+                "${page + 1} / ${s.pageCount}", color = Color.White,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 6.dp)
                     .background(Color(0xFF15141A).copy(alpha = 0.8f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -352,19 +350,6 @@ private fun Continuous(
     val rtl = prefs.direction == ReadingDirection.RTL
     val list = rememberLazyListState(initialFirstVisibleItemIndex = vm.currentPage.value.coerceIn(0, total - 1))
     val goNext by rememberUpdatedState(onNext)
-    val segs by vm.segs.collectAsStateWithLifecycle()
-    val merge = vertical // webtoon: following chapters are appended below, no button needed
-    val segsNow by rememberUpdatedState(segs)
-    // Global item index -> (appended chapter or null for the main one, page inside it).
-    fun locate(idx: Int): Pair<Seg?, Int> {
-        if (idx < total) return null to idx
-        var start = total
-        for (sg in segsNow) {
-            if (idx <= start + sg.count) return sg to (idx - start - 1).coerceAtLeast(0)
-            start += sg.count + 1
-        }
-        return null to total - 1
-    }
     val pullPx = with(LocalDensity.current) { 96.dp.toPx() }
     // Webtoon: keep dragging up past the end of the chapter -> open the next one (once).
     val autoNext = remember(list) {
@@ -373,7 +358,7 @@ private fun Continuous(
             var fired = false
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (source != NestedScrollSource.UserInput) return Offset.Zero
-                if (available.y < 0f && !list.canScrollForward && segsNow.isEmpty()) {
+                if (available.y < 0f && !list.canScrollForward) {
                     pull -= available.y
                     if (pull > pullPx && !fired) { fired = true; goNext() }
                 } else pull = 0f
@@ -385,13 +370,8 @@ private fun Continuous(
     LaunchedEffect(list) {
         snapshotFlow {
             val info = list.layoutInfo
-            if (info.visibleItemsInfo.isNotEmpty() && !list.canScrollForward) info.totalItemsCount - 1 else list.firstVisibleItemIndex
-        }.collect { idx ->
-            val (sg, pg) = locate(idx)
-            if (sg == null) vm.onPage(pg) else vm.onPage(total - 1)
-            vm.onSeg(sg, pg)
-            if (merge && idx >= list.layoutInfo.totalItemsCount - 4) vm.appendNext()
-        }
+            if (info.visibleItemsInfo.isNotEmpty() && !list.canScrollForward) total - 1 else list.firstVisibleItemIndex
+        }.collect { vm.onPage(it) }
     }
     LaunchedEffect(list) { // decode the next pages before they scroll into view (no pop-in / layout jumps)
         snapshotFlow { list.firstVisibleItemIndex }.collect { idx ->
@@ -417,17 +397,6 @@ private fun Continuous(
             LazyColumn(Modifier.fillMaxSize().nestedScroll(autoNext), state = list, verticalArrangement = Arrangement.spacedBy(prefs.gap.dp)) {
                 items(total, key = { it }) { i ->
                     PageView(i, s.loader, PageLayout.WEBTOON, Modifier.fillMaxWidth(), tint = prefs.bg.content)
-                }
-                segs.forEach { sg ->
-                    item(key = "h${sg.manga.id}") {
-                        Text(
-                            sg.manga.label(), Modifier.fillMaxWidth().padding(vertical = 28.dp), color = prefs.bg.content,
-                            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    items(sg.count, key = { "${sg.manga.id}:$it" }) { i ->
-                        PageView(i, sg.loader, PageLayout.WEBTOON, Modifier.fillMaxWidth(), tint = prefs.bg.content)
-                    }
                 }
             }
         }
