@@ -1,0 +1,4 @@
+# Daftar judul komik NSFW (offline). Satu judul/alias per baris; baris berawalan # diabaikan.
+# Isi file ini dengan menjalankan dari root repo:  python tools/ambil_judul_nsfw.py
+# Sumber data: MangaDex API (contentRating erotica & pornographic). Periksa ketentuan sumber sebelum mendistribusikan.
+# Aplikasi hanya mencocokkan nama persis (huruf/angka saja, minimal 5 karakter) dengan nama folder atau judul.

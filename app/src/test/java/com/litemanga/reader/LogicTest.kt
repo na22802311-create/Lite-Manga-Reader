@@ -4,6 +4,7 @@ import com.litemanga.reader.database.MangaEntity
 import com.litemanga.reader.library.LibItem
 import com.litemanga.reader.library.buildItems
 import com.litemanga.reader.library.cleanTitle
+import com.litemanga.reader.library.NsfwTitles
 import com.litemanga.reader.library.isAdult
 import com.litemanga.reader.library.label
 import com.litemanga.reader.library.looksAdult
@@ -38,6 +39,20 @@ class LogicTest {
         assertTrue(looksAdult("Uncensored Manga (EN)"))
         assertTrue(looksAdult("ComicLand (EN)"))
         assertFalse(looksAdult("MG Komik (ID)", "West Manga (ID)", "KomikIndoID (ID)"))
+    }
+
+    @Test fun adultDetectionByTitleList() {
+        NsfwTitles.load(sequenceOf("# comment", "Love Quest", "Ab"))
+        try {
+            assertTrue(NsfwTitles.has("love-quest!"))
+            assertFalse(NsfwTitles.has("Ab")) // too short to be a safe match
+            assertFalse(NsfwTitles.has("Crimson Reset"))
+        } finally {
+            NsfwTitles.load(emptySequence())
+        }
+        assertTrue(looksAdult("Tsumino"))
+        assertTrue(looksAdult("hitomi.la"))
+        assertFalse(looksAdult("Hitomi-chan wa Sunao"))
     }
 
     @Test fun adultDetectionUsesSourceFolderInPath() {

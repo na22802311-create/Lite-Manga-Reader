@@ -9,6 +9,7 @@ import com.litemanga.reader.R
 import com.litemanga.reader.database.BookmarkWithTitle
 import com.litemanga.reader.database.MangaEntity
 import com.litemanga.reader.library.LibraryRepository
+import com.litemanga.reader.library.NsfwTitles
 import com.litemanga.reader.library.isAdult
 import com.litemanga.reader.models.SortOrder
 import com.litemanga.reader.settings.Prefs
@@ -49,7 +50,17 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
     val messages = Channel<Msg>(Channel.BUFFERED)
     val openRequests = Channel<Long>(Channel.BUFFERED)
 
-    val lib: StateFlow<LibState> = combine(repo.manga, query, settings.flow) { all, q, p -> build(all, q, p) }
+    // Flips to true once the bundled NSFW title list is loaded, which re-runs build().
+    private val titlesReady = MutableStateFlow(false)
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            // A missing file just means no title list.
+            runCatching { app.assets.open("nsfw_titles.txt").bufferedReader().useLines { NsfwTitles.load(it) } }
+            titlesReady.value = true
+        }
+    }
+
+    val lib: StateFlow<LibState> = combine(repo.manga, query, settings.flow, titlesReady) { all, q, p, _ -> build(all, q, p) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibState())
     // Bookmarks of hidden (18+) manga are hidden too.
     val bookmarks: StateFlow<List<BookmarkWithTitle>> =
