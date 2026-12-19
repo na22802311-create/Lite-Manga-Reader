@@ -37,3 +37,7 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 ## Iterasi 4 - Tema (visual saja)
 - Premium AMOLED Dark + Lavender Purple (Theme.kt), nav bawah floating pill, kartu/empty state/tab/pengaturan dirapikan, bar Reader senada.
 - Tidak ada perubahan logika/fitur/izin/dependensi.
+
+## Iterasi 6
+- Chapter menyatu (iterasi 5) dibatalkan; kembali ke tarik ke bawah / tombol Lanjut untuk chapter berikutnya.
+- Halaman webtoon tinggi dipotong jadi irisan (PageLoader.loadSlices) agar scroll halus.

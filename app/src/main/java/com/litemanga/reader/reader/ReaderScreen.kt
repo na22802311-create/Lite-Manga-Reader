@@ -376,8 +376,8 @@ private fun Continuous(
     LaunchedEffect(list) { // decode the next pages before they scroll into view (no pop-in / layout jumps)
         snapshotFlow { list.firstVisibleItemIndex }.collect { idx ->
             for (d in 1..3) {
-                val (sg, pg) = locate(idx + d)
-                launch { (sg?.loader ?: s.loader).let { if (vertical) it.loadSlices(pg) else it.load(pg) } }
+                val pg = (idx + d).coerceAtMost(total - 1)
+                launch { if (vertical) s.loader.loadSlices(pg) else s.loader.load(pg) }
             }
         }
     }
