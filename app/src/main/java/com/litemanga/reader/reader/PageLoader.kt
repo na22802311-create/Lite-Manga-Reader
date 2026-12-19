@@ -1,6 +1,7 @@
 package com.litemanga.reader.reader
 
 import android.graphics.Bitmap
+import android.os.Process
 import com.litemanga.reader.utils.BitmapCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
@@ -13,6 +14,13 @@ class PageLoader(private val mangaId: Long, private val source: PageSource, priv
     private val gate = Semaphore(2)
     private val ratios = ConcurrentHashMap<Int, Float>()
     @Volatile private var lastRatio = 0.7f
+
+    /** Decoding must not steal CPU from the UI thread while the user scrolls. */
+    private inline fun <T> background(block: () -> T): T {
+        val old = Process.getThreadPriority(Process.myTid())
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+        try { return block() } finally { Process.setThreadPriority(old) }
+    }
 
     /** width / height of a page, used to size placeholders in webtoon mode. */
     fun ratio(i: Int): Float = ratios[i] ?: lastRatio
@@ -29,7 +37,7 @@ class PageLoader(private val mangaId: Long, private val source: PageSource, priv
         BitmapCache.slices(key)?.let { return it }
         return gate.withPermit {
             BitmapCache.slices(key)?.let { return@withPermit it }
-            withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) { background {
                 val full = BitmapCache.get(key) ?: try {
                     source.decode(i, spec)
                 } catch (e: OutOfMemoryError) {
@@ -49,7 +57,7 @@ class PageLoader(private val mangaId: Long, private val source: PageSource, priv
                     }
                     parts.also { BitmapCache.putSlices(key, it) }
                 }
-            }
+            } }
         }
     }
 
@@ -60,12 +68,14 @@ class PageLoader(private val mangaId: Long, private val source: PageSource, priv
             val hit = BitmapCache.get(key)
             if (hit != null) { remember(i, hit); return@withPermit hit }
             withContext(Dispatchers.IO) {
-                try {
-                    source.decode(i, spec)
-                } catch (e: OutOfMemoryError) {
-                    BitmapCache.clear(); null
-                } catch (e: Exception) {
-                    null
+                background {
+                    try {
+                        source.decode(i, spec)
+                    } catch (e: OutOfMemoryError) {
+                        BitmapCache.clear(); null
+                    } catch (e: Exception) {
+                        null
+                    }
                 }
             }?.also { BitmapCache.put(key, it); remember(i, it) }
         }
