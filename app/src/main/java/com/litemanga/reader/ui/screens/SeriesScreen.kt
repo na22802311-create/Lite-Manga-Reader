@@ -60,7 +60,10 @@ fun SeriesScreen(name: String, vm: AppViewModel, onBack: () -> Unit, onOpen: (Lo
         }
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             item {
-                Button({ onOpen(target.id, if (resume) -1 else 0) }, Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Button(
+                    { onOpen(target.id, if (resume) -1 else 0) },
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp).height(52.dp), shape = MaterialTheme.shapes.large,
+                ) {
                     Icon(Icons.Filled.PlayArrow, null)
                     Spacer(Modifier.width(8.dp))
                     Text(

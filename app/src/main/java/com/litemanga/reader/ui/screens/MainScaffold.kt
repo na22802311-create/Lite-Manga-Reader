@@ -1,6 +1,8 @@
 package com.litemanga.reader.ui.screens
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CollectionsBookmark
@@ -12,6 +14,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,13 +48,29 @@ fun MainScaffold(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { t ->
-                    NavigationBarItem(
-                        selected = tab == t, onClick = { tab = t; series = null },
-                        icon = { Icon(t.icon, null) },
-                        label = { Text(stringResource(t.label), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
-                    )
+            // Floating rounded bar; the selected item gets a lavender pill (indicator animates between items).
+            Surface(
+                Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceVariant,
+                shadowElevation = 8.dp,
+            ) {
+                NavigationBar(Modifier.height(68.dp), containerColor = Color.Transparent, windowInsets = WindowInsets(0)) {
+                    Tab.entries.forEach { t ->
+                        val selected = tab == t
+                        val scale by animateFloatAsState(if (selected) 1.12f else 1f, tween(180), label = "navIcon")
+                        NavigationBarItem(
+                            selected = selected, onClick = { tab = t; series = null },
+                            icon = { Icon(t.icon, null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) },
+                            label = { Text(stringResource(t.label), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
                 }
             }
         },

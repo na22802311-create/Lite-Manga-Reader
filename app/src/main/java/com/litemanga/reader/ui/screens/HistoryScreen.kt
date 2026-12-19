@@ -4,6 +4,8 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,12 +27,12 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.tab_history), Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
             )
             if (lib.history.isNotEmpty()) TextButton({ confirm = true }) { Text(stringResource(R.string.clear_history)) }
         }
         if (lib.history.isEmpty()) {
-            EmptyState(R.string.history_empty, Modifier.weight(1f))
+            EmptyState(R.string.history_empty, Modifier.weight(1f), Icons.Outlined.History)
         } else {
             val now = System.currentTimeMillis()
             LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {

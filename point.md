@@ -33,3 +33,7 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - Konten 18+/NSFW: deteksi otomatis dari nama file/folder (library/Adult.kt, tanpa analisis gambar). Pengaturan "Tampilkan konten 18+" (default sembunyi) menyaring Beranda, Library, Riwayat, Favorit, Bookmark, statistik.
 - Deteksi 18+ diperluas: ikut mengecek jalur file lengkap (nama folder situs sumber, mis. Doujindesu, NHentai, Manhwa18, Uncensored) dan kata doujin/hentai/uncensored tanpa batas kata.
 - Deteksi 18+: nama situs dewasa dari daftar domain pengguna masuk ke regex (library/Adult.kt); daftar judul MangaDex dibaca offline dari assets/nsfw_titles.txt (isi dengan python tools/ambil_judul_nsfw.py dari root repo, lalu commit). Situs campuran (toomics, lezhin, webtoons dll) dan platform kreator sengaja TIDAK diblokir.
+
+## Iterasi 4 - Tema (visual saja)
+- Premium AMOLED Dark + Lavender Purple (Theme.kt), nav bawah floating pill, kartu/empty state/tab/pengaturan dirapikan, bar Reader senada.
+- Tidak ada perubahan logika/fitur/izin/dependensi.

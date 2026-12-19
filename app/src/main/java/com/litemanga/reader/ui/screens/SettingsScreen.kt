@@ -50,81 +50,94 @@ fun SettingsScreen(vm: AppViewModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
         Text(
             stringResource(R.string.tab_settings), Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
         )
 
-        PrefTitle(R.string.theme)
-        EnumChips(ThemeMode.entries, p.theme, { it.label }) { vm.setEnum(K.THEME, it) }
+        Section {
+            PrefTitle(R.string.theme)
+            EnumChips(ThemeMode.entries, p.theme, { it.label }) { vm.setEnum(K.THEME, it) }
 
-        PrefTitle(R.string.language)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("" to R.string.lang_system, "id" to R.string.lang_id, "en" to R.string.lang_en).forEach { (tag, label) ->
-                FilterChip(lang == tag, {
-                    lang = tag
-                    AppCompatDelegate.setApplicationLocales(
-                        if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+            PrefTitle(R.string.language)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("" to R.string.lang_system, "id" to R.string.lang_id, "en" to R.string.lang_en).forEach { (tag, label) ->
+                    FilterChip(lang == tag, {
+                        lang = tag
+                        AppCompatDelegate.setApplicationLocales(
+                            if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag),
+                        )
+                    }, label = { Text(stringResource(label)) })
+                }
+            }
+
+            HorizontalDivider(Modifier.padding(vertical = 16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.show_adult))
+                    Text(
+                        stringResource(R.string.show_adult_note),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }, label = { Text(stringResource(label)) })
+                }
+                Switch(p.showAdult, { vm.set(K.SHOW_ADULT, it) })
             }
         }
 
-        SectionDivider()
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(stringResource(R.string.show_adult))
-                Text(
-                    stringResource(R.string.show_adult_note),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        Section {
+            Text(stringResource(R.string.reader_settings), style = MaterialTheme.typography.titleMedium)
+            ReaderPrefsPanel(p, vm)
+        }
+
+        Section {
+            Text(stringResource(R.string.cache), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.cache_used, Formatter.formatShortFileSize(ctx, cache)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
+            )
+            PrefTitle(R.string.cache_limit)
+            var limit by remember(p.cacheMb) { mutableFloatStateOf(p.cacheMb.toFloat()) }
+            Text("${limit.toInt()} MB", style = MaterialTheme.typography.bodySmall)
+            Slider(limit, { limit = it }, valueRange = 128f..2048f, steps = 14, onValueChangeFinished = { vm.set(K.CACHE_MB, limit.toInt()) })
+            Text(stringResource(R.string.cache_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(vm::clearCache, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.clear_cache)) }
+        }
+
+        Section {
+            Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.backup_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton({ backup.launch("lite-manga-reader-backup.json") }) { Text(stringResource(R.string.backup_export)) }
+                OutlinedButton({ restore.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.backup_restore)) }
             }
-            Switch(p.showAdult, { vm.set(K.SHOW_ADULT, it) })
         }
 
-        SectionDivider()
-        Text(stringResource(R.string.reader_settings), style = MaterialTheme.typography.titleMedium)
-        ReaderPrefsPanel(p, vm)
-
-        SectionDivider()
-        Text(stringResource(R.string.cache), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.cache_used, Formatter.formatShortFileSize(ctx, cache)),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
-        )
-        PrefTitle(R.string.cache_limit)
-        var limit by remember(p.cacheMb) { mutableFloatStateOf(p.cacheMb.toFloat()) }
-        Text("${limit.toInt()} MB", style = MaterialTheme.typography.bodySmall)
-        Slider(limit, { limit = it }, valueRange = 128f..2048f, steps = 14, onValueChangeFinished = { vm.set(K.CACHE_MB, limit.toInt()) })
-        Text(stringResource(R.string.cache_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(vm::clearCache, Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.clear_cache)) }
-
-        SectionDivider()
-        Text(stringResource(R.string.backup), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.backup_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ backup.launch("lite-manga-reader-backup.json") }) { Text(stringResource(R.string.backup_export)) }
-            OutlinedButton({ restore.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.backup_restore)) }
+        Section {
+            Text(stringResource(R.string.statistics), style = MaterialTheme.typography.titleMedium)
+            val s = lib.stats
+            Stat(R.string.stat_manga, s.manga)
+            Stat(R.string.stat_favorites, s.favorites)
+            Stat(R.string.stat_started, s.started)
+            Stat(R.string.stat_pages, s.pagesRead)
         }
 
-        SectionDivider()
-        Text(stringResource(R.string.statistics), style = MaterialTheme.typography.titleMedium)
-        val s = lib.stats
-        Stat(R.string.stat_manga, s.manga)
-        Stat(R.string.stat_favorites, s.favorites)
-        Stat(R.string.stat_started, s.started)
-        Stat(R.string.stat_pages, s.pagesRead)
-
-        SectionDivider()
-        Text(stringResource(R.string.about), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.about_text), Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Section {
+            Text(stringResource(R.string.about), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(R.string.about_text), Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
+/** One settings group on a card. */
 @Composable
-private fun SectionDivider() {
-    HorizontalDivider(Modifier.padding(vertical = 16.dp))
+private fun Section(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 16.dp),
+        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(Modifier.padding(16.dp), content = content)
+    }
 }
 
 @Composable

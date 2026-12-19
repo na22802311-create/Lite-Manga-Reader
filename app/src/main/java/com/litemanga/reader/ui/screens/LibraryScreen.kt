@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,12 +47,17 @@ fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit, onOpenSeries: (
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.tab_library), Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
             )
             IconButton({ if (searchOpen) { vm.searchOpen.value = false; vm.query.value = "" } else vm.openSearch() }) {
                 Icon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search, stringResource(R.string.search))
             }
-            IconButton({ vm.set(K.GROUP, !p.groupByFolder) }) {
+            IconButton(
+                { vm.set(K.GROUP, !p.groupByFolder) },
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = if (p.groupByFolder) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                ),
+            ) {
                 Icon(
                     Icons.Filled.Folder, stringResource(R.string.group_by_folder),
                     tint = if (p.groupByFolder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -80,6 +86,11 @@ fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit, onOpenSeries: (
                 query, { vm.query.value = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(focus),
                 placeholder = { Text(stringResource(R.string.search_hint)) }, singleLine = true,
                 shape = MaterialTheme.shapes.large,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedBorderColor = Color.Transparent,
+                ),
             )
         }
         if (lib.loaded && lib.visible.isEmpty()) {
@@ -100,7 +111,7 @@ fun MangaCollection(
     if (grid) {
         LazyVerticalGrid(
             GridCells.Adaptive(108.dp), contentPadding = PaddingValues(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             items(entries, key = { it.key }) { item ->
                 when (item) {

@@ -147,7 +147,7 @@ private fun ReaderContent(
     // Long-strip chapters are shown as webtoon (full width) unless auto-detect is switched off.
     val mode = if (s.webtoon && prefs.autoWebtoon) ReaderMode.WEBTOON else prefs.mode
     val vertical = mode == ReaderMode.VERTICAL || mode == ReaderMode.WEBTOON
-    val barColor = Color.Black.copy(alpha = 0.82f)
+    val barColor = Color(0xFF15141A).copy(alpha = 0.92f)
     val atEnd = page >= s.pageCount - 1 || (mode == ReaderMode.TWO_PAGE && page + 1 >= s.pageCount - 1)
     val next = s.next
     val prev = s.prev
@@ -242,7 +242,7 @@ private fun ReaderContent(
                 "${page + 1} / ${s.pageCount}", color = Color.White,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 6.dp)
-                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
+                    .background(Color(0xFF15141A).copy(alpha = 0.8f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
             )
         }
     }

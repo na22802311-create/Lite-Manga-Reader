@@ -1,9 +1,14 @@
 package com.litemanga.reader.ui.components
 
 import android.text.format.Formatter
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -35,6 +43,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 
 class MangaActions(val toggleFav: (MangaEntity) -> Unit, val remove: (MangaEntity) -> Unit)
+
+/** Clickable with a ripple and a light press-in scale. Visual only. */
+@Composable
+fun Modifier.pressable(onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "press")
+    return graphicsLayer { scaleX = scale; scaleY = scale }
+        .clickable(interactionSource = source, indication = LocalIndication.current, onClick = onClick)
+}
 
 @Composable
 fun Cover(m: MangaEntity, modifier: Modifier = Modifier) {
@@ -91,9 +109,9 @@ fun MangaMenu(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifi
 
 @Composable
 fun MangaCard(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifier, showSeries: Boolean = true, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).pressable(onClick)) {
         Box {
-            Cover(m, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)))
+            Cover(m, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(16.dp)))
             if (m.favorite) {
                 Icon(
                     Icons.Filled.Favorite, null, tint = MaterialTheme.colorScheme.primary,
@@ -123,10 +141,10 @@ fun MangaCard(m: MangaEntity, actions: MangaActions, modifier: Modifier = Modifi
 @Composable
 fun MangaRow(m: MangaEntity, actions: MangaActions, subtitle: String? = null, showSeries: Boolean = true, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressable(onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(m, Modifier.width(56.dp).height(80.dp).clip(RoundedCornerShape(10.dp)))
+        Cover(m, Modifier.width(56.dp).height(80.dp).clip(RoundedCornerShape(12.dp)))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(m.label(showSeries), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
             Text(
@@ -149,7 +167,7 @@ fun ImportButton(vm: AppViewModel, modifier: Modifier = Modifier) {
     val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::scanFolder) }
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        Button({ open = true }, Modifier.fillMaxWidth()) {
+        Button({ open = true }, Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.large) {
             Icon(Icons.Filled.Add, null)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.import_manga))
@@ -168,12 +186,18 @@ fun ImportButton(vm: AppViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyState(text: Int, modifier: Modifier = Modifier) {
+fun EmptyState(text: Int, modifier: Modifier = Modifier, icon: ImageVector = Icons.Outlined.FolderOpen) {
     Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(
-            stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                icon, null, Modifier.size(56.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+            )
+            Text(
+                stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -204,15 +228,15 @@ private fun SeriesMenu(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, mo
 /** One card for a whole folder of chapters. */
 @Composable
 fun SeriesCard(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).pressable(onClick)) {
         Box {
-            Cover(g.cover, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)))
+            Cover(g.cover, Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(16.dp)))
             Text(
                 stringResource(R.string.chapters_n, g.chapters.size),
-                Modifier.align(Alignment.BottomStart).padding(6.dp)
+                Modifier.align(Alignment.BottomStart).padding(8.dp)
                     .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall,
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelMedium,
             )
             SeriesMenu(
                 g, onRemove,
@@ -236,10 +260,10 @@ fun SeriesCard(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, modifier: 
 @Composable
 fun SeriesRow(g: SeriesGroup, onRemove: (List<MangaEntity>) -> Unit, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).pressable(onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(g.cover, Modifier.width(56.dp).height(80.dp).clip(RoundedCornerShape(10.dp)))
+        Cover(g.cover, Modifier.width(56.dp).height(80.dp).clip(RoundedCornerShape(12.dp)))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(g.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
             Text(

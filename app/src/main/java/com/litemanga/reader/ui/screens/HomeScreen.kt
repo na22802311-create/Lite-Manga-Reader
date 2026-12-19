@@ -28,15 +28,15 @@ fun HomeScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit, onSearch: () -> Un
     val actions = MangaActions(vm::toggleFavorite, vm::remove)
     LazyColumn(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.app_name), Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 )
-                IconButton(onSearch) { Icon(Icons.Filled.Search, stringResource(R.string.search)) }
+                FilledTonalIconButton(onSearch) { Icon(Icons.Filled.Search, stringResource(R.string.search)) }
             }
         }
         item { ImportButton(vm, Modifier.fillMaxWidth()) }
@@ -56,7 +56,7 @@ private fun LazyListScope.shelf(
     if (list.isEmpty()) return
     item {
         Column {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp))
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 12.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(list, key = { it.id }) { m -> MangaCard(m, actions, Modifier.width(112.dp)) { onClick(m) } }
             }

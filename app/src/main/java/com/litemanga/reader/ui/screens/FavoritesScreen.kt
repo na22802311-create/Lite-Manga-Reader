@@ -7,11 +7,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,18 +35,18 @@ fun FavoritesScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.tab_favorites), Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
         )
-        TabRow(selectedTabIndex = tab) {
+        TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
             Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.favorite_manga)) })
             Tab(tab == 1, { tab = 1 }, text = { Text(stringResource(R.string.bookmarks)) })
         }
         if (tab == 0) {
-            if (lib.favorites.isEmpty()) EmptyState(R.string.favorites_empty, Modifier.weight(1f))
+            if (lib.favorites.isEmpty()) EmptyState(R.string.favorites_empty, Modifier.weight(1f), Icons.Outlined.FavoriteBorder)
             else MangaCollection(lib.favorites, prefs?.grid ?: true, false, SortOrder.NAME, actions, onOpen, {}, {})
         } else {
             if (bookmarks.isEmpty()) {
-                EmptyState(R.string.bookmarks_empty, Modifier.weight(1f))
+                EmptyState(R.string.bookmarks_empty, Modifier.weight(1f), Icons.Outlined.BookmarkBorder)
             } else {
                 val now = System.currentTimeMillis()
                 LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -59,6 +62,7 @@ fun FavoritesScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
                             trailingContent = {
                                 IconButton({ vm.deleteBookmark(b) }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
                             },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.clickable { onOpen(b.mangaId, b.page) },
                         )
                     }
