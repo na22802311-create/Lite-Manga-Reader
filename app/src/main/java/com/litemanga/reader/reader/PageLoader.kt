@@ -23,6 +23,36 @@ class PageLoader(private val mangaId: Long, private val source: PageSource, priv
         lastRatio = r
     }
 
+    /** Webtoon: the page as slices of at most [maxH] px (a short page stays one piece). */
+    suspend fun loadSlices(i: Int, maxH: Int = 1600): List<Bitmap>? {
+        val key = "$mangaId:$i:${spec.maxW}"
+        BitmapCache.slices(key)?.let { return it }
+        return gate.withPermit {
+            BitmapCache.slices(key)?.let { return@withPermit it }
+            withContext(Dispatchers.IO) {
+                val full = BitmapCache.get(key) ?: try {
+                    source.decode(i, spec)
+                } catch (e: OutOfMemoryError) {
+                    BitmapCache.clear(); null
+                } catch (e: Exception) {
+                    null
+                }
+                full?.let { b ->
+                    remember(i, b)
+                    val parts = if (b.height <= maxH * 3 / 2) listOf(b) else try {
+                        List((b.height + maxH - 1) / maxH) { n ->
+                            val y = n * maxH
+                            Bitmap.createBitmap(b, 0, y, b.width, minOf(maxH, b.height - y))
+                        }.also { BitmapCache.remove(key) }
+                    } catch (e: OutOfMemoryError) {
+                        BitmapCache.clear(); listOf(b)
+                    }
+                    parts.also { BitmapCache.putSlices(key, it) }
+                }
+            }
+        }
+    }
+
     suspend fun load(i: Int): Bitmap? {
         val key = "$mangaId:$i:${spec.maxW}"
         BitmapCache.get(key)?.let { remember(i, it); return it }

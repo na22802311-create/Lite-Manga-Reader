@@ -19,9 +19,19 @@ object BitmapCache {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
 
+    /** Webtoon pages, cut into short slices so each GPU upload / decode step stays small. */
+    private val slices = object : LruCache<String, List<Bitmap>>(
+        (Runtime.getRuntime().maxMemory() / 4).toInt().coerceAtLeast(16 shl 20)
+    ) {
+        override fun sizeOf(key: String, value: List<Bitmap>) = value.sumOf { it.allocationByteCount }
+    }
+
     fun get(key: String): Bitmap? = cache.get(key)
     fun put(key: String, bmp: Bitmap) { cache.put(key, bmp) }
-    fun clear() = cache.evictAll()
+    fun remove(key: String) { cache.remove(key) }
+    fun slices(key: String): List<Bitmap>? = slices.get(key)
+    fun putSlices(key: String, v: List<Bitmap>) { slices.put(key, v) }
+    fun clear() { cache.evictAll(); slices.evictAll() }
 }
 
 object BitmapDecoder {
