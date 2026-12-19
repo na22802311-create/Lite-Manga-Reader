@@ -39,6 +39,14 @@ sealed interface ReaderState {
     ) : ReaderState
 }
 
+/** A following chapter appended below the current one in webtoon mode (seamless reading). */
+class Seg(val manga: MangaEntity, val source: PageSource, val loader: PageLoader) {
+    val count get() = source.pageCount
+}
+
+/** Chapter the reader is currently inside when it is an appended one. */
+class Active(val manga: MangaEntity, val page: Int, val count: Int)
+
 sealed interface ReaderCmd {
     data class Go(val page: Int) : ReaderCmd
     /** +1 = next page in reading order, -1 = previous. */
@@ -61,6 +69,13 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
 
     private var source: PageSource? = null
     private var saved = -1
+    private var siblings: List<MangaEntity> = emptyList()
+    private var spec: DecodeSpec? = null
+    private var limit = 0L
+    private var appending = false
+    private var appendFailed = false
+    val segs = MutableStateFlow<List<Seg>>(emptyList())
+    val active = MutableStateFlow<Active?>(null)
 
     init {
         viewModelScope.launch { open() }
@@ -70,7 +85,7 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
     private suspend fun open() {
         try {
             val p0 = settings.flow.first()
-            val limit = p0.cacheMb * 1024L * 1024L
+            limit = p0.cacheMb * 1024L * 1024L
             val ctx = getApplication<Application>()
             val (m, src) = withContext(Dispatchers.IO) {
                 val m = dao.get(id) ?: throw FileNotFoundException()
@@ -85,11 +100,13 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
             val dm = ctx.resources.displayMetrics
             val w = minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(480)
             val low = ctx.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
-            val loader = PageLoader(id, src, DecodeSpec(w, if (low) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888))
+            val ds = DecodeSpec(w, if (low) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888)
+            spec = ds
+            val loader = PageLoader(id, src, ds)
             currentPage.value = (if (startArg >= 0) startArg else m.lastPage).coerceIn(0, src.pageCount - 1)
 
             // Neighbouring chapters = other entries of the same folder, in natural order.
-            val siblings = if (m.folder.isBlank()) emptyList()
+            siblings = if (m.folder.isBlank()) emptyList()
             else chapterOrder(withContext(Dispatchers.IO) { dao.byFolder(m.folder) })
             val idx = siblings.indexOfFirst { it.id == id }
             val prev = if (idx > 0) siblings[idx - 1] else null
@@ -131,6 +148,39 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
 
     fun saveNow() {
         if (state.value is ReaderState.Ready) a.appScope.launch { save(currentPage.value) }
+        active.value?.let { ac -> a.appScope.launch { dao.saveProgress(ac.manga.id, ac.page, System.currentTimeMillis()) } }
+    }
+
+    /** Opens the chapter after the last appended one (or after this one) and adds it below. */
+    fun appendNext() {
+        if (appending || appendFailed) return
+        val last = segs.value.lastOrNull()?.manga ?: (state.value as? ReaderState.Ready)?.manga ?: return
+        val nxt = siblings.getOrNull(siblings.indexOfFirst { it.id == last.id } + 1) ?: return
+        val ds = spec ?: return
+        appending = true
+        viewModelScope.launch {
+            try {
+                val src = withContext(Dispatchers.IO) {
+                    Sources.open(getApplication<Application>(), nxt, limit).also { if (it.pageCount == 0) { it.close(); throw java.io.IOException("empty") } }
+                }
+                segs.value = segs.value + Seg(nxt, src, PageLoader(nxt.id, src, ds))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                appendFailed = true // keep the manual "next chapter" button working
+            } finally {
+                appending = false
+            }
+        }
+    }
+
+    /** Reports the page inside an appended chapter (null = still in the main chapter). */
+    fun onSeg(seg: Seg?, page: Int) {
+        val cur = active.value
+        if (seg == null) { if (cur != null) active.value = null; return }
+        if (cur?.manga?.id == seg.manga.id && cur.page == page) return
+        active.value = Active(seg.manga, page, seg.count)
+        viewModelScope.launch { dao.saveProgress(seg.manga.id, page, System.currentTimeMillis()) }
     }
 
     fun onPage(i: Int) { currentPage.value = i }
@@ -138,6 +188,7 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
     fun step(delta: Int) { cmds.tryEmit(ReaderCmd.Step(delta)) }
 
     fun toggleBookmark() {
+        if (active.value != null) return
         viewModelScope.launch(Dispatchers.IO) {
             val p = currentPage.value
             if (bookmarks.value.any { it.page == p }) bmDao.delete(id, p)
@@ -151,5 +202,6 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
 
     override fun onCleared() {
         runCatching { source?.close() }
+        segs.value.forEach { runCatching { it.source.close() } }
     }
 }
