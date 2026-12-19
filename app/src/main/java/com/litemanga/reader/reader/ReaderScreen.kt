@@ -393,6 +393,14 @@ private fun Continuous(
             if (merge && idx >= list.layoutInfo.totalItemsCount - 4) vm.appendNext()
         }
     }
+    LaunchedEffect(list) { // decode the next pages before they scroll into view (no pop-in / layout jumps)
+        snapshotFlow { list.firstVisibleItemIndex }.collect { idx ->
+            for (d in 1..5) {
+                val (sg, pg) = locate(idx + d)
+                launch { (sg?.loader ?: s.loader).load(pg) }
+            }
+        }
+    }
     LaunchedEffect(list) {
         vm.cmds.collect { c ->
             when (c) {
