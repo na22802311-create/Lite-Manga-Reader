@@ -373,14 +373,6 @@ private fun Continuous(
             if (info.visibleItemsInfo.isNotEmpty() && !list.canScrollForward) total - 1 else list.firstVisibleItemIndex
         }.collect { vm.onPage(it) }
     }
-    LaunchedEffect(list) { // decode the next pages before they scroll into view (no pop-in / layout jumps)
-        snapshotFlow { list.firstVisibleItemIndex }.collect { idx ->
-            for (d in 1..3) {
-                val pg = (idx + d).coerceAtMost(total - 1)
-                launch { if (vertical) s.loader.loadSlices(pg) else s.loader.load(pg) }
-            }
-        }
-    }
     LaunchedEffect(list) {
         vm.cmds.collect { c ->
             when (c) {
@@ -423,7 +415,6 @@ private sealed interface PageState {
     data object Loading : PageState
     data object Failed : PageState
     class Ok(val img: androidx.compose.ui.graphics.ImageBitmap) : PageState
-    class Slices(val parts: List<androidx.compose.ui.graphics.ImageBitmap>) : PageState
 }
 
 @Composable
@@ -432,14 +423,9 @@ private fun PageView(
     alignment: Alignment = Alignment.Center, tint: Color,
 ) {
     val st by produceState<PageState>(PageState.Loading, index, loader) {
-        value = if (layout == PageLayout.WEBTOON) {
-            loader.loadSlices(index)?.let { l -> PageState.Slices(l.map { it.asImageBitmap() }) } ?: PageState.Failed
-        } else loader.load(index)?.let { PageState.Ok(it.asImageBitmap()) } ?: PageState.Failed
+        value = loader.load(index)?.let { PageState.Ok(it.asImageBitmap()) } ?: PageState.Failed
     }
     when (val p = st) {
-        is PageState.Slices -> Column(modifier.fillMaxWidth()) {
-            p.parts.forEach { Image(it, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
-        }
         is PageState.Ok -> when (layout) {
             PageLayout.BOX -> Image(p.img, null, modifier.fillMaxSize(), alignment = alignment, contentScale = ContentScale.Fit)
             PageLayout.SCROLL_WIDTH -> Box(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

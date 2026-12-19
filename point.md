@@ -41,3 +41,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 ## Iterasi 6
 - Chapter menyatu (iterasi 5) dibatalkan; kembali ke tarik ke bawah / tombol Lanjut untuk chapter berikutnya.
 - Halaman webtoon tinggi dipotong jadi irisan (PageLoader.loadSlices) agar scroll halus.
+
+## Iterasi 7
+- Reader dikembalikan ke versi sesudah tema (sebelum chapter menyatu, irisan, prefetch, prioritas decode) karena scroll tersendat; sebelum update tema lancar.
