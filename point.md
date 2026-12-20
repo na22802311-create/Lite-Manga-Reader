@@ -55,3 +55,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - Aplikasi: cek rilis terbaru saat dibuka (layar utama saja, bukan di Reader), dialog versi + changelog, unduh dengan progres, install lewat installer sistem. Tombol "Periksa pembaruan" ada di Pengaturan > Tentang.
 - Izin baru: INTERNET dan REQUEST_INSTALL_PACKAGES (hanya untuk update).
 - Cara rilis: buat tag, mis. `git tag v1.0.1 && git push origin v1.0.1` (atau Releases > Draft a new release > buat tag baru).
+
+## Iterasi 10
+- Catatan rilis otomatis dari daftar commit sejak tag sebelumnya (release.yml); Release buatan manual yang catatannya kosong ikut terisi.

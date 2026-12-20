@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history + tags, needed for the release notes
 
       # Stop here, loudly, if the signing key is not configured. A release signed with any other
       # key could not be installed over the previous one, so we never fall back to a new key.
@@ -100,14 +102,29 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           DATE=$(date -u +%Y-%m-%d)
+          # Notes = commit subjects since the previous version tag (works for direct pushes, no PRs needed).
+          PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)
+          RANGE=${PREV:+$PREV..}$TAG
+          {
+            echo "Version ${TAG#v} - released $DATE"
+            echo
+            echo "### Changes"
+            LOG=$(git log --no-merges --pretty='- %s' "$RANGE" | grep -viE '^- (ci|chore|docs)(\(|:)' | head -40 || true)
+            echo "${LOG:-- Maintenance and stability improvements}"
+            if [ -n "$PREV" ]; then
+              echo
+              echo "**Full changelog**: https://github.com/${{ github.repository }}/compare/$PREV...$TAG"
+            fi
+          } > notes.md
+          cat notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists: replacing its APK only."
+            echo "Release $TAG already exists: replacing its APK, filling notes only if empty."
             gh release upload "$TAG" dist/* --clobber
+            if [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then
+              gh release edit "$TAG" --notes-file notes.md
+            fi
           else
-            gh release create "$TAG" dist/* \
-              --title "Lite Manga Reader $TAG" \
-              --generate-notes \
-              --notes "Version ${TAG#v} - released $DATE"
+            gh release create "$TAG" dist/* --title "Lite Manga Reader $TAG" --notes-file notes.md
           fi
 
       - name: Build status
