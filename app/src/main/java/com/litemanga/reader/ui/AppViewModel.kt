@@ -18,6 +18,7 @@ import com.litemanga.reader.utils.CacheManager
 import com.litemanga.reader.utils.NaturalOrder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -61,6 +62,7 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
     }
 
     val lib: StateFlow<LibState> = combine(repo.manga, query, settings.flow, titlesReady) { all, q, p, _ -> build(all, q, p) }
+        .flowOn(Dispatchers.Default) // adult filter scans the whole library; keep it off the UI thread
         .stateIn(viewModelScope, SharingStarted.Eagerly, LibState())
     // Bookmarks of hidden (18+) manga are hidden too.
     val bookmarks: StateFlow<List<BookmarkWithTitle>> =

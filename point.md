@@ -44,3 +44,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 7
 - Reader dikembalikan ke versi sesudah tema (sebelum chapter menyatu, irisan, prefetch, prioritas decode) karena scroll tersendat; sebelum update tema lancar.
+
+## Iterasi 8
+- Scroll tersendat saat membaca: filter 18+ dibangun ulang di thread utama tiap progres tersimpan. Sekarang combine(...).flowOn(Dispatchers.Default) di AppViewModel.
