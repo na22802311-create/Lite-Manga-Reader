@@ -47,3 +47,11 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 8
 - Scroll tersendat saat membaca: filter 18+ dibangun ulang di thread utama tiap progres tersimpan. Sekarang combine(...).flowOn(Dispatchers.Default) di AppViewModel.
+
+## Iterasi 9 - Rilis otomatis + update dalam aplikasi
+- `release.yml`: push tag `vX.Y.Z` -> build, tanda tangan, verifikasi (apksigner + package + versi), GitHub Release + APK. Rilis ganda dicegah (jika sudah ada, hanya APK diganti).
+- Versi dari tag: `versionName = X.Y.Z`, `versionCode = X*1_000_000 + Y*1_000 + Z` (selalu naik). applicationId tetap `com.litemanga.reader`.
+- Signing hanya dari Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. Tanpa itu release dihentikan (tidak pernah pakai kunci debug / kunci baru).
+- Aplikasi: cek rilis terbaru saat dibuka (layar utama saja, bukan di Reader), dialog versi + changelog, unduh dengan progres, install lewat installer sistem. Tombol "Periksa pembaruan" ada di Pengaturan > Tentang.
+- Izin baru: INTERNET dan REQUEST_INSTALL_PACKAGES (hanya untuk update).
+- Cara rilis: buat tag, mis. `git tag v1.0.1 && git push origin v1.0.1` (atau Releases > Draft a new release > buat tag baru).

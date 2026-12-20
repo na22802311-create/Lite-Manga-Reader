@@ -22,6 +22,29 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Sign the release APK with the real key when the secrets exist (not on fork PRs).
+      # Without them the release APK is left unsigned (never debug-signed); use the debug APK then.
+      - name: Prepare signing (optional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "::add-mask::$KEYSTORE_PASSWORD"
+            echo "::add-mask::$KEY_PASSWORD"
+            {
+              echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_ALIAS=$KEY_ALIAS"
+              echo "KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::Signing secrets not set: the release APK will be unsigned."
+          fi
+
       # --continue: if release (R8) fails, the debug APK is still produced.
       - name: Unit tests + build APKs
         run: gradle --no-daemon --stacktrace --continue testDebugUnitTest assembleDebug assembleRelease

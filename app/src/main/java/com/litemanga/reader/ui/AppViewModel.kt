@@ -50,6 +50,7 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
     val cacheBytes = MutableStateFlow(0L)
     val messages = Channel<Msg>(Channel.BUFFERED)
     val openRequests = Channel<Long>(Channel.BUFFERED)
+    val updater = com.litemanga.reader.update.Updater(app, viewModelScope)
 
     // Flips to true once the bundled NSFW title list is loaded, which re-runs build().
     private val titlesReady = MutableStateFlow(false)

@@ -24,6 +24,7 @@ import com.litemanga.reader.reader.PrefTitle
 import com.litemanga.reader.reader.ReaderPrefsPanel
 import com.litemanga.reader.settings.K
 import com.litemanga.reader.ui.AppViewModel
+import com.litemanga.reader.update.UpdateUi
 
 private fun currentLang(): String {
     val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -125,6 +126,21 @@ fun SettingsScreen(vm: AppViewModel) {
                 stringResource(R.string.about_text), Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val upd by vm.updater.state.collectAsStateWithLifecycle()
+            OutlinedButton({ vm.updater.checkForUpdate() }, Modifier.padding(top = 12.dp), enabled = upd !is UpdateUi.Checking) {
+                Text(stringResource(R.string.update_check))
+            }
+            when (upd) {
+                UpdateUi.Checking -> R.string.update_checking
+                UpdateUi.UpToDate -> R.string.update_uptodate
+                UpdateUi.CheckFailed -> R.string.update_check_failed
+                else -> null
+            }?.let {
+                Text(
+                    stringResource(it), Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

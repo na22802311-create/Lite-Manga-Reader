@@ -13,9 +13,24 @@ android {
         applicationId = "com.litemanga.reader"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI sets VERSION_NAME from the git tag (v1.2.3 -> 1.2.3). versionCode always grows with it.
+        val vn = System.getenv("VERSION_NAME")?.takeIf { Regex("""\d+\.\d+\.\d+""").matches(it) } ?: "1.0.0"
+        val (vMajor, vMinor, vPatch) = vn.split(".").map { it.toInt() }
+        versionName = vn
+        versionCode = vMajor * 1_000_000 + vMinor * 1_000 + vPatch
         resourceConfigurations += listOf("en", "in")
+    }
+
+    // Release signing comes only from the environment (GitHub Secrets). Never the debug key:
+    // without a keystore the release APK stays unsigned instead of getting a throw-away signature.
+    val keystoreFile = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    if (keystoreFile != null) {
+        signingConfigs.create("release") {
+            storeFile = keystoreFile
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -23,9 +38,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so the release APK installs directly.
-            // Use your own keystore if you want to publish the app.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 

@@ -108,7 +108,7 @@ Tap “Import manga” to add files or scan a folder.</string>
     <string name="stat_started">Manga started</string>
     <string name="stat_pages">Pages read</string>
     <string name="about">About</string>
-    <string name="about_text">Lite Manga Reader works fully offline. It has no internet permission, no account, no ads and collects no data. Everything is stored on this device.</string>
+    <string name="about_text">Lite Manga Reader works fully offline. Internet is used only to check for and download app updates from GitHub. No account, no ads, and no data is collected. Everything is stored on this device.</string>
     <string name="auto_webtoon">Auto webtoon mode for long strips</string>
     <string name="show_adult">Show 18+ / NSFW content</string>
     <string name="show_adult_note">Auto-detected from file, folder and source-site names (e.g. 18+, R18, NSFW, hentai, doujin, uncensored). Hidden by default.</string>
@@ -124,4 +124,19 @@ Tap “Import manga” to add files or scan a folder.</string>
     <string name="chapter_progress">Page %1$d of %2$d</string>
     <string name="remove_series">Remove series from library</string>
     <string name="remove_series_confirm">All %1$d chapters are removed from the app only. Original files are not deleted.</string>
+    <string name="update_available">Update available</string>
+    <string name="update_versions">Current version %1$s, latest %2$s</string>
+    <string name="update_changelog">What\'s new</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_ready">Update downloaded</string>
+    <string name="update_install">Install update</string>
+    <string name="update_failed">The update could not be downloaded. Check your connection and try again.</string>
+    <string name="update_ok">OK</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_uptodate">You have the latest version</string>
+    <string name="update_check_failed">Could not check for updates</string>
 </resources>

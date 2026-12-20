@@ -108,7 +108,7 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="stat_started">Manga yang dibaca</string>
     <string name="stat_pages">Halaman dibaca</string>
     <string name="about">Tentang</string>
-    <string name="about_text">Lite Manga Reader bekerja sepenuhnya offline. Tanpa izin internet, tanpa akun, tanpa iklan, dan tidak mengumpulkan data. Semua tersimpan di perangkat ini.</string>
+    <string name="about_text">Lite Manga Reader bekerja sepenuhnya offline. Internet hanya dipakai untuk memeriksa dan mengunduh pembaruan aplikasi dari GitHub. Tanpa akun, tanpa iklan, dan tidak mengumpulkan data. Semua tersimpan di perangkat ini.</string>
     <string name="auto_webtoon">Mode webtoon otomatis untuk gambar panjang</string>
     <string name="show_adult">Tampilkan konten 18+ / NSFW</string>
     <string name="show_adult_note">Terdeteksi otomatis dari nama file, folder, dan situs sumber (mis. 18+, R18, NSFW, hentai, doujin, uncensored, dewasa). Disembunyikan secara bawaan.</string>
@@ -124,4 +124,19 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="chapter_progress">Halaman %1$d dari %2$d</string>
     <string name="remove_series">Keluarkan seri dari library</string>
     <string name="remove_series_confirm">Semua %1$d chapter dikeluarkan dari aplikasi saja. File asli tidak dihapus.</string>
+    <string name="update_available">Pembaruan tersedia</string>
+    <string name="update_versions">Versi saat ini %1$s, terbaru %2$s</string>
+    <string name="update_changelog">Yang baru</string>
+    <string name="update_now">Update sekarang</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_cancel">Batal</string>
+    <string name="update_downloading">Mengunduh pembaruan… %1$d%%</string>
+    <string name="update_ready">Pembaruan selesai diunduh</string>
+    <string name="update_install">Install update</string>
+    <string name="update_failed">Pembaruan gagal diunduh. Periksa koneksi lalu coba lagi.</string>
+    <string name="update_ok">OK</string>
+    <string name="update_check">Periksa pembaruan</string>
+    <string name="update_checking">Memeriksa…</string>
+    <string name="update_uptodate">Anda sudah memakai versi terbaru</string>
+    <string name="update_check_failed">Gagal memeriksa pembaruan</string>
 </resources>

@@ -41,6 +41,9 @@ fun MainScaffold(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
     val ctx = LocalContext.current
     val busy by vm.busy.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) { vm.updater.autoCheck() }
+    com.litemanga.reader.update.UpdateDialog(vm.updater)
+
     LaunchedEffect(Unit) {
         vm.messages.receiveAsFlow().collect { snack.showSnackbar(ctx.getString(it.res, *it.args.toTypedArray())) }
     }
