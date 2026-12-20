@@ -1,17 +1,26 @@
 name: Release
 
 # Push a tag like v1.0.1 -> build, sign, verify, publish a GitHub Release with the APK.
+# Or run it by hand (Actions > Release > Run workflow) and pick patch/minor/major: the next
+# version is computed from the latest tag, and the tag is created here after a good build.
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump from the latest tag"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 
 permissions:
   contents: write
 
 # One release job per tag; never cancel a half-published release.
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 env:
@@ -25,6 +34,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # full history + tags, needed for the release notes
+
+      - name: Resolve version tag
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG=$GITHUB_REF_NAME
+          else
+            LAST=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1)
+            IFS=. read -r MA MI PA <<< "${LAST:-v1.0.0}"
+            MA=${MA#v}
+            case "$BUMP" in
+              major) MA=$((MA+1)); MI=0; PA=0 ;;
+              minor) MI=$((MI+1)); PA=0 ;;
+              *) PA=$((PA+1)) ;;
+            esac
+            TAG="v$MA.$MI.$PA"
+            git tag "$TAG"   # local only for now; pushed after the build succeeds
+          fi
+          echo "Releasing $TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       # Stop here, loudly, if the signing key is not configured. A release signed with any other
       # key could not be installed over the previous one, so we never fall back to a new key.
@@ -68,7 +98,7 @@ jobs:
             echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
             echo "KEY_ALIAS=$KEY_ALIAS"
             echo "KEY_PASSWORD=$KEY_PASSWORD"
-            echo "VERSION_NAME=${GITHUB_REF_NAME#v}"
+            echo "VERSION_NAME=${TAG#v}"
           } >> "$GITHUB_ENV"
 
       - name: Unit tests + signed release APK
@@ -84,24 +114,25 @@ jobs:
           grep -q "Verifies" "$RUNNER_TEMP/sign.txt"
           "$BT/aapt2" dump badging "$APK" | head -1 | tee "$RUNNER_TEMP/badging.txt"
           grep -q "name='$PACKAGE'" "$RUNNER_TEMP/badging.txt"
-          grep -q "versionName='${GITHUB_REF_NAME#v}'" "$RUNNER_TEMP/badging.txt"
+          grep -q "versionName='${TAG#v}'" "$RUNNER_TEMP/badging.txt"
           mkdir -p dist
-          cp "$APK" "dist/LiteMangaReader-${GITHUB_REF_NAME}.apk"
-          (cd dist && sha256sum "LiteMangaReader-${GITHUB_REF_NAME}.apk" | tee "LiteMangaReader-${GITHUB_REF_NAME}.apk.sha256")
+          cp "$APK" "dist/LiteMangaReader-${TAG}.apk"
+          (cd dist && sha256sum "LiteMangaReader-${TAG}.apk" | tee "LiteMangaReader-${TAG}.apk.sha256")
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LiteMangaReader-${{ github.ref_name }}
+          name: LiteMangaReader-${{ env.TAG }}
           path: dist/*
           if-no-files-found: error
 
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
           DATE=$(date -u +%Y-%m-%d)
+          # No-op for tag pushes; publishes the tag created above for manual runs.
+          git push origin "refs/tags/$TAG" 2>/dev/null || true
           # Notes = commit subjects since the previous version tag (works for direct pushes, no PRs needed).
           PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)
           RANGE=${PREV:+$PREV..}$TAG

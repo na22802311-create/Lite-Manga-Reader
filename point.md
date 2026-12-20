@@ -66,3 +66,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - Impor/scan folder: file yang sudah ada di library dilewati (dedupe berdasarkan authority + document id SAF, bukan string URI penuh), jadi folder yang sama dipilih ulang atau lewat induk berbeda tidak membuat entri ganda.
 - Entri ganda lama tidak dihapus otomatis (agar riwayat baca aman); hapus manual.
 - Test: DocKeyTest.
+
+## Iterasi 13
+- Release manual: Actions > Release > Run workflow, pilih patch/minor/major. Versi berikutnya dihitung dari tag terakhir; tag dibuat setelah build sukses. Push tag manual (vX.Y.Z) tetap berfungsi.
