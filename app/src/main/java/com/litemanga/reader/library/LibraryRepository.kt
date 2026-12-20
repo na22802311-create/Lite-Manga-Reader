@@ -14,6 +14,7 @@ import com.litemanga.reader.utils.Files
 import com.litemanga.reader.utils.Thumbs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,6 +46,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
     }
 
     suspend fun importFiles(uris: List<Uri>): Result = withContext(Dispatchers.IO) {
+        known = null
         val r = Result()
         for (u in uris) {
             persist(u)
@@ -59,6 +61,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
     /** Recursively scans a folder: archives/PDF/EPUB become one entry each; loose images in a folder become one entry. */
     suspend fun scanFolder(tree: Uri, onProgress: (Int) -> Unit): Result = withContext(Dispatchers.IO) {
         persist(tree)
+        known = null
         val r = Result()
         suspend fun walk(dir: Uri, dirName: String, parentName: String) {
             val kids = Files.list(ctx, dir)
@@ -84,6 +87,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
     /** Opens a file handed over by a file manager (ACTION_VIEW). Returns the manga id. */
     suspend fun addExternal(uri: Uri): Long? = withContext(Dispatchers.IO) {
         dao.byUri(uri.toString())?.let { return@withContext it.id }
+        known = null
         val name = Files.name(ctx, uri) ?: return@withContext null
         val fmt = supported(name) ?: return@withContext null
         var u = uri
@@ -98,14 +102,21 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         dao.byUri(u.toString())?.id
     }
 
+    // Files already in the library, by docKey. Rebuilt at the start of every import so deletions are respected.
+    private var known: MutableSet<String>? = null
+
+    private suspend fun knownKeys(): MutableSet<String> =
+        known ?: dao.all().first().mapTo(HashSet()) { docKey(it.uri) }.also { known = it }
+
     private suspend fun add(uri: Uri, title: String, size: Long, fmt: MangaFormat, folder: String, r: Result) {
+        val key = docKey(uri.toString())
+        if (!knownKeys().add(key)) { r.duplicate++; return } // already imported (possibly via another folder grant)
         val m = MangaEntity(
             uri = uri.toString(), title = title, format = fmt.name, folder = folder,
             sizeBytes = size, addedAt = System.currentTimeMillis(),
         )
         val id = dao.insert(m)
-        if (id < 0) { r.duplicate++; return }
-        // RAR/TAR cannot be listed without unpacking: page count and cover appear on first open.
+        if (id < 0) { r.duplicate++; return }        // RAR/TAR cannot be listed without unpacking: page count and cover appear on first open.
         if (fmt == MangaFormat.RAR || fmt == MangaFormat.TAR) { r.added++; return }
         try {
             Sources.open(ctx, m.copy(id = id), 0).use { s ->
@@ -116,6 +127,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             dao.delete(id)
+            known?.remove(key)
             r.failed++
         }
     }
@@ -128,6 +140,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
     suspend fun remove(id: Long) = withContext(Dispatchers.IO) {
         val m = dao.get(id) ?: return@withContext
         dao.delete(id)
+        known = null
         Thumbs.delete(ctx, id)
         File(CacheManager.extRoot(ctx), "$id").deleteRecursively()
         if (m.uri.startsWith("file:")) { // only private copies made by addExternal

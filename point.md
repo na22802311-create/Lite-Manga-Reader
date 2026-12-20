@@ -61,3 +61,8 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 11
 - tools/ambil_judul_nsfw.py: paginasi per jendela waktu (createdAtSince) karena MangaDex menolak offset >= 10000; sebelumnya workflow "Update NSFW titles" gagal di offset 10000.
+
+## Iterasi 12
+- Impor/scan folder: file yang sudah ada di library dilewati (dedupe berdasarkan authority + document id SAF, bukan string URI penuh), jadi folder yang sama dipilih ulang atau lewat induk berbeda tidak membuat entri ganda.
+- Entri ganda lama tidak dihapus otomatis (agar riwayat baca aman); hapus manual.
+- Test: DocKeyTest.
