@@ -1,0 +1,34 @@
+name: Update NSFW titles
+
+# Run by hand from the Actions tab (works from a phone). Fetches the title list
+# from MangaDex, saves it to app/src/main/assets/nsfw_titles.txt and commits it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  titles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Fetch titles
+        run: python tools/ambil_judul_nsfw.py
+
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/nsfw_titles.txt
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "chore: update NSFW title list"
+          git push
