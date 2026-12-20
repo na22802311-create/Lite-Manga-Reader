@@ -52,14 +52,16 @@ def title_values(attributes):
             result.append(value)
     return result
 
-def get_page(offset):
+def get_page(offset, since=None):
     params = [
         ("limit", LIMIT),
         ("offset", offset),
         ("contentRating[]", RATINGS[0]),
         ("contentRating[]", RATINGS[1]),
-        ("order[createdAt]", "desc"),
+        ("order[createdAt]", "asc"),
     ]
+    if since:
+        params.append(("createdAtSince", since))
     for attempt in range(6):
         try:
             response = session.get(API, params=params, timeout=30)
@@ -76,32 +78,51 @@ def get_page(offset):
             time.sleep(wait)
     raise RuntimeError(f"Gagal mengambil data pada offset {offset}")
 
+MAX_WINDOW = 10000  # MangaDex rejects offset + limit > 10000, so read the list in time windows
+
 def main():
-    offset = 0
-    total = None
     titles = {}
+    seen_ids = set()
     manga_count = 0
+    since = None  # createdAtSince of the current window (None = from the start)
 
-    while total is None or offset < total:
-        payload = get_page(offset)
-        data = payload.get("data", [])
-        total = payload.get("total", 0)
+    while True:
+        offset = 0
+        last_created = None
+        window_done = False
+        while True:
+            payload = get_page(offset, since)
+            data = payload.get("data", [])
+            total = payload.get("total", 0)
 
-        for manga in data:
-            attrs = manga.get("attributes") or {}
-            rating = attrs.get("contentRating", "")
-            if rating not in RATINGS:
-                continue
-            manga_count += 1
-            for title in title_values(attrs):
-                titles.setdefault(title.casefold(), title)
+            for manga in data:
+                attrs = manga.get("attributes") or {}
+                last_created = attrs.get("createdAt") or last_created
+                if attrs.get("contentRating", "") not in RATINGS or manga.get("id") in seen_ids:
+                    continue
+                seen_ids.add(manga.get("id"))
+                manga_count += 1
+                for title in title_values(attrs):
+                    titles.setdefault(title.casefold(), title)
 
-        offset += len(data)
-        print(f"Memproses {min(offset, total)} dari {total} entri; "
-              f"{manga_count} manga dewasa; {len(titles)} variasi judul unik.")
-        if not data:
+            offset += len(data)
+            print(f"Jendela {since or 'awal'}: {min(offset, total)} dari {total}; "
+                  f"{manga_count} manga dewasa; {len(titles)} variasi judul unik.")
+            if not data or offset >= total:
+                window_done = True
+                break
+            if offset + LIMIT > MAX_WINDOW:
+                break  # window exhausted: continue from the last createdAt
+            time.sleep(1.1)  # be respectful of the public API rate limit
+
+        if window_done:
             break
-        time.sleep(1.1)  # be respectful of the public API rate limit
+        nxt = (last_created or "")[:19]  # API wants YYYY-MM-DDTHH:MM:SS
+        if not nxt or nxt == since:  # no progress (>10000 entries in one second): step forward
+            from datetime import datetime, timedelta
+            nxt = (datetime.fromisoformat(since or nxt) + timedelta(seconds=1)).strftime("%Y-%m-%dT%H:%M:%S")
+        since = nxt
+        time.sleep(1.1)
 
     with open(OUTPUT, "w", encoding="utf-8") as file:
         file.write("# Sumber: MangaDex API\n")

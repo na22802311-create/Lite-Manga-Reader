@@ -58,3 +58,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 10
 - Catatan rilis otomatis dari daftar commit sejak tag sebelumnya (release.yml); Release buatan manual yang catatannya kosong ikut terisi.
+
+## Iterasi 11
+- tools/ambil_judul_nsfw.py: paginasi per jendela waktu (createdAtSince) karena MangaDex menolak offset >= 10000; sebelumnya workflow "Update NSFW titles" gagal di offset 10000.
