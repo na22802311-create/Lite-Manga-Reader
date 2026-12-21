@@ -2,13 +2,11 @@ package com.litemanga.reader.update
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,37 +40,7 @@ fun UpdateDialog(updater: Updater) {
                     }
                 }
             },
-            confirmButton = { TextButton(updater::download) { Text(stringResource(R.string.update_now)) } },
-            dismissButton = { TextButton(updater::later) { Text(stringResource(R.string.update_later)) } },
-        )
-
-        is UpdateUi.Downloading -> AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.update_available)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.update_downloading, (s.progress * 100).toInt()))
-                    Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(updater::later) { Text(stringResource(R.string.update_cancel)) } },
-        )
-
-        is UpdateUi.Ready -> AlertDialog(
-            onDismissRequest = updater::later,
-            title = { Text(stringResource(R.string.update_ready)) },
-            text = { Text(stringResource(R.string.update_versions, s.info.current, s.info.version)) },
-            confirmButton = { TextButton({ updater.install(ctx, s.file) }) { Text(stringResource(R.string.update_install)) } },
-            dismissButton = { TextButton(updater::later) { Text(stringResource(R.string.update_later)) } },
-        )
-
-        is UpdateUi.DownloadFailed -> AlertDialog(
-            onDismissRequest = updater::later,
-            title = { Text(stringResource(R.string.update_available)) },
-            text = { Text(stringResource(R.string.update_failed)) },
-            confirmButton = { TextButton(updater::download) { Text(stringResource(R.string.update_now)) } },
+            confirmButton = { TextButton({ updater.download(ctx) }) { Text(stringResource(R.string.update_now)) } },
             dismissButton = { TextButton(updater::later) { Text(stringResource(R.string.update_later)) } },
         )
 

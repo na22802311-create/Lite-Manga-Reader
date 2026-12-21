@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- No storage permission (Storage Access Framework only). Internet is used only to check for and
-         download app updates from GitHub Releases; INSTALL lets the system installer open that APK. -->
+         look up the newest release on GitHub; the APK itself is downloaded by the browser. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -54,15 +53,6 @@
                 <data android:pathPattern=".*\\.7z" />
             </intent-filter>
         </activity>
-
-        <!-- Shares the downloaded update APK with the system package installer -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
-        </provider>
 
         <!-- Persists the per-app language below Android 13 -->
         <service

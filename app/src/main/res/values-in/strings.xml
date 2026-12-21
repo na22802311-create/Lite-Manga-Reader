@@ -129,11 +129,6 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="update_changelog">Yang baru</string>
     <string name="update_now">Update sekarang</string>
     <string name="update_later">Nanti</string>
-    <string name="update_cancel">Batal</string>
-    <string name="update_downloading">Mengunduh pembaruan… %1$d%%</string>
-    <string name="update_ready">Pembaruan selesai diunduh</string>
-    <string name="update_install">Install update</string>
-    <string name="update_failed">Pembaruan gagal diunduh. Periksa koneksi lalu coba lagi.</string>
     <string name="update_ok">OK</string>
     <string name="update_check">Periksa pembaruan</string>
     <string name="update_checking">Memeriksa…</string>

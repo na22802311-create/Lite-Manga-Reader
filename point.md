@@ -69,3 +69,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 13
 - Release manual: Actions > Release > Run workflow, pilih patch/minor/major. Versi berikutnya dihitung dari tag terakhir; tag dibuat setelah build sukses. Push tag manual (vX.Y.Z) tetap berfungsi.
+
+## Iterasi 14
+- Pembaruan lewat browser: izin REQUEST_INSTALL_PACKAGES, FileProvider, dan kode unduh/pasang dalam aplikasi dihapus. Tombol "Update sekarang" membuka tautan APK Release di browser; pengecekan versi tetap otomatis.
