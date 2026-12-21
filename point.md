@@ -72,3 +72,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 14
 - Pembaruan lewat browser: izin REQUEST_INSTALL_PACKAGES, FileProvider, dan kode unduh/pasang dalam aplikasi dihapus. Tombol "Update sekarang" membuka tautan APK Release di browser; pengecekan versi tetap otomatis.
+
+## Iterasi 15
+- Menu bawah dibuat seperti Lite Player: pil mengambang, tab aktif = pil gradien ungu dengan ikon + teks, tab lain ikon saja (lebar beranimasi).

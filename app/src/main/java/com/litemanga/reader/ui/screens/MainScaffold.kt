@@ -3,7 +3,15 @@ package com.litemanga.reader.ui.screens
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.Favorite
@@ -14,8 +22,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,28 +57,38 @@ fun MainScaffold(vm: AppViewModel, onOpen: (Long, Int) -> Unit) {
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            // Floating rounded bar; the selected item gets a lavender pill (indicator animates between items).
+            // Floating rounded bar: the selected tab is a gradient pill with icon + label, the others are icon only.
             Surface(
                 Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 8.dp,
             ) {
-                NavigationBar(Modifier.height(68.dp), containerColor = Color.Transparent, windowInsets = WindowInsets(0)) {
+                Row(Modifier.fillMaxWidth().height(64.dp).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Tab.entries.forEach { t ->
                         val selected = tab == t
-                        val scale by animateFloatAsState(if (selected) 1.12f else 1f, tween(180), label = "navIcon")
-                        NavigationBarItem(
-                            selected = selected, onClick = { tab = t; series = null },
-                            icon = { Icon(t.icon, null, Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) },
-                            label = { Text(stringResource(t.label), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
+                        val w by animateFloatAsState(if (selected) 2.4f else 1f, tween(220), label = "navW")
+                        val label = stringResource(t.label)
+                        Box(
+                            Modifier.weight(w).fillMaxHeight()
+                                .clip(RoundedCornerShape(26.dp))
+                                .then(
+                                    if (selected) Modifier.background(
+                                        Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.primary)),
+                                    ) else Modifier,
+                                )
+                                .selectable(selected, role = Role.Tab) { tab = t; series = null },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(t.icon, if (selected) null else label, tint = tint)
+                                if (selected) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(label, color = tint, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
                     }
                 }
             }
