@@ -81,3 +81,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 17
 - Reader: zoom tidak sengaja. Ketuk dua kali tidak lagi memperbesar 2,5x (dua ketukan cepat saat menampilkan bar memicunya); hanya mengembalikan ke ukuran normal saat sedang terzoom. Pinch tetap ada. Ketukan tunggal juga langsung (tanpa jeda deteksi ketuk ganda).
+
+## Iterasi 18
+- Pengaturan > Tentang: menampilkan versi aplikasi (dibaca dari versionName).

@@ -108,6 +108,7 @@ Tap “Import manga” to add files or scan a folder.</string>
     <string name="stat_started">Manga started</string>
     <string name="stat_pages">Pages read</string>
     <string name="about">About</string>
+    <string name="about_version">Version %1$s</string>
     <string name="about_text">Lite Manga Reader works fully offline. Internet is used only to check for and download app updates from GitHub. No account, no ads, and no data is collected. Everything is stored on this device.</string>
     <string name="auto_webtoon">Auto webtoon mode for long strips</string>
     <string name="show_adult">Show 18+ / NSFW content</string>

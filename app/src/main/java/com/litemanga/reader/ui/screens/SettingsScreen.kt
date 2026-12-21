@@ -122,6 +122,14 @@ fun SettingsScreen(vm: AppViewModel) {
 
         Section {
             Text(stringResource(R.string.about), style = MaterialTheme.typography.titleMedium)
+            val appCtx = androidx.compose.ui.platform.LocalContext.current
+            val version = remember {
+                runCatching { appCtx.packageManager.getPackageInfo(appCtx.packageName, 0).versionName }.getOrNull() ?: "?"
+            }
+            Text(
+                stringResource(R.string.about_version, version), Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            )
             Text(
                 stringResource(R.string.about_text), Modifier.padding(top = 4.dp),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -108,6 +108,7 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="stat_started">Manga yang dibaca</string>
     <string name="stat_pages">Halaman dibaca</string>
     <string name="about">Tentang</string>
+    <string name="about_version">Versi %1$s</string>
     <string name="about_text">Lite Manga Reader bekerja sepenuhnya offline. Internet hanya dipakai untuk memeriksa dan mengunduh pembaruan aplikasi dari GitHub. Tanpa akun, tanpa iklan, dan tidak mengumpulkan data. Semua tersimpan di perangkat ini.</string>
     <string name="auto_webtoon">Mode webtoon otomatis untuk gambar panjang</string>
     <string name="show_adult">Tampilkan konten 18+ / NSFW</string>
