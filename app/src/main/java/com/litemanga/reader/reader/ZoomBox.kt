@@ -46,19 +46,13 @@ fun ZoomBox(
         modifier
             .clipToBounds()
             .onSizeChanged { size = it }
-            .pointerInput(Unit) {
+            // Double tap only RESETS a zoom. It no longer zooms in: two quick taps (toggling the bars) used to
+            // trigger a 2.5x zoom by accident. Without a double-tap handler a tap is also delivered instantly.
+            .pointerInput(scale > 1f) {
+                val zoomed = scale > 1f
                 detectTapGestures(
                     onTap = { tap(it, size) },
-                    onDoubleTap = { p ->
-                        if (scale > 1f) {
-                            scale = 1f
-                            offset = Offset.Zero
-                        } else {
-                            scale = 2.5f
-                            val c = Offset(size.width / 2f, size.height / 2f)
-                            offset = clamp((c - p) * (scale - 1f), scale)
-                        }
-                    },
+                    onDoubleTap = if (zoomed) ({ _: Offset -> scale = 1f; offset = Offset.Zero }) else null,
                 )
             }
             .pointerInput(Unit) {

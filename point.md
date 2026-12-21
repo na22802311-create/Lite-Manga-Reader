@@ -78,3 +78,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 16
 - Reader: status bar/tombol navigasi sistem kadang hilang saat bar pembaca tampil. Perintah show/hide diulang 300 ms kemudian dan diterapkan lagi saat jendela kembali fokus.
+
+## Iterasi 17
+- Reader: zoom tidak sengaja. Ketuk dua kali tidak lagi memperbesar 2,5x (dua ketukan cepat saat menampilkan bar memicunya); hanya mengembalikan ke ukuran normal saat sedang terzoom. Pinch tetap ada. Ketukan tunggal juga langsung (tanpa jeda deteksi ketuk ganda).
