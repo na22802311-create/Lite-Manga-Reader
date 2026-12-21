@@ -32,6 +32,8 @@ import com.litemanga.reader.ui.AppViewModel
 import com.litemanga.reader.ui.components.*
 import com.litemanga.reader.library.LibItem
 import com.litemanga.reader.library.buildItems
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit, onOpenSeries: (String) -> Unit) {
@@ -101,13 +103,25 @@ fun LibraryScreen(vm: AppViewModel, onOpen: (Long, Int) -> Unit, onOpenSeries: (
     }
 }
 
+private class ItemsMemo(val list: List<MangaEntity>, val grouped: Boolean, val sort: SortOrder, val items: List<LibItem>)
+
+private var lastItems: ItemsMemo? = null // main thread only
+
 /** Grid or list of manga. With [grouped], folders holding several chapters collapse into one series card. */
 @Composable
 fun MangaCollection(
     list: List<MangaEntity>, grid: Boolean, grouped: Boolean, sort: SortOrder, actions: MangaActions,
     onOpen: (Long, Int) -> Unit, onOpenSeries: (String) -> Unit, onRemoveSeries: (List<MangaEntity>) -> Unit,
 ) {
-    val entries = remember(list, grouped, sort) { buildItems(list, grouped, sort) }
+    // Grouping + sorting ~2000 entries is heavy. It used to run on the main thread every time this tab opened,
+    // which made switching tabs lag. Now it runs in the background, and the last result is kept so coming
+    // back to the tab shows the list at once.
+    val hit = lastItems?.takeIf { it.list === list && it.grouped == grouped && it.sort == sort }
+    val entries by produceState(hit?.items ?: emptyList(), list, grouped, sort) {
+        val cached = lastItems?.takeIf { it.list === list && it.grouped == grouped && it.sort == sort }
+        value = cached?.items ?: withContext(Dispatchers.Default) { buildItems(list, grouped, sort) }
+            .also { lastItems = ItemsMemo(list, grouped, sort, it) }
+    }
     if (grid) {
         LazyVerticalGrid(
             GridCells.Adaptive(108.dp), contentPadding = PaddingValues(16.dp),

@@ -84,3 +84,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 18
 - Pengaturan > Tentang: menampilkan versi aplikasi (dibaca dari versionName).
+
+## Iterasi 19
+- Pindah tab lambat: grouping+sorting daftar (buildItems, ~2000 komik) dijalankan di thread utama tiap tab Library dibuka. Sekarang di Dispatchers.Default dan hasil terakhir disimpan, jadi kembali ke tab langsung tampil.
