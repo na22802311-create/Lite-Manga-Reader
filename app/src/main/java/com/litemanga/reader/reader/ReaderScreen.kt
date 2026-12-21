@@ -125,10 +125,24 @@ private fun ReaderSystemEffects(prefs: Prefs, showBars: Boolean) {
         if (prefs.keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
-    LaunchedEffect(showBars) {
+    // The system ignores show()/hide() that lands mid-animation or while the window has no focus, which left the
+    // status/navigation bars hidden while the reader bars were visible. So apply it, apply it again shortly
+    // after, and apply it again whenever the window regains focus.
+    val wanted by rememberUpdatedState(showBars)
+    fun applyBars() {
         val c = WindowCompat.getInsetsController(window, window.decorView)
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (showBars) c.show(WindowInsetsCompat.Type.systemBars()) else c.hide(WindowInsetsCompat.Type.systemBars())
+        if (wanted) c.show(WindowInsetsCompat.Type.systemBars()) else c.hide(WindowInsetsCompat.Type.systemBars())
+    }
+    DisposableEffect(Unit) {
+        val l = android.view.ViewTreeObserver.OnWindowFocusChangeListener { if (it) applyBars() }
+        window.decorView.viewTreeObserver.addOnWindowFocusChangeListener(l)
+        onDispose { window.decorView.viewTreeObserver.removeOnWindowFocusChangeListener(l) }
+    }
+    LaunchedEffect(showBars) {
+        applyBars()
+        kotlinx.coroutines.delay(300)
+        applyBars()
     }
 }
 

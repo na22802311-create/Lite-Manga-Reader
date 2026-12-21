@@ -75,3 +75,6 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 15
 - Menu bawah dibuat seperti Lite Player: pil mengambang, tab aktif = pil gradien ungu dengan ikon + teks, tab lain ikon saja (lebar beranimasi).
+
+## Iterasi 16
+- Reader: status bar/tombol navigasi sistem kadang hilang saat bar pembaca tampil. Perintah show/hide diulang 300 ms kemudian dan diterapkan lagi saat jendela kembali fokus.
