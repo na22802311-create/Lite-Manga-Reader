@@ -156,6 +156,8 @@ private fun ReaderContent(
 ) {
     val page by vm.currentPage.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
+    val active by vm.active.collectAsStateWithLifecycle()
+    val merged by vm.segs.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     val rtl = prefs.direction == ReadingDirection.RTL
     // Long-strip chapters are shown as webtoon (full width) unless auto-detect is switched off.
@@ -163,8 +165,11 @@ private fun ReaderContent(
     val vertical = mode == ReaderMode.VERTICAL || mode == ReaderMode.WEBTOON
     val barColor = Color(0xFF15141A).copy(alpha = 0.92f)
     val atEnd = page >= s.pageCount - 1 || (mode == ReaderMode.TWO_PAGE && page + 1 >= s.pageCount - 1)
-    val next = s.next
-    val prev = s.prev
+    // While reading an appended chapter, prev/next are relative to it, not to the chapter that was opened.
+    val next = if (active != null) vm.neighbor(1) else s.next
+    val prev = if (active != null) vm.neighbor(-1) else s.prev
+    val aState by vm.appendState.collectAsStateWithLifecycle()
+    val autoMerging = prefs.continuous && vertical && aState != Append.FAILED
 
     // Tap zones: 30% / 40% / 30%. Center toggles the controls. Forward tap on the last page opens the next chapter.
     val onTap: (Offset, IntSize) -> Unit = { p, size ->
@@ -192,7 +197,7 @@ private fun ReaderContent(
             ) {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
                 Text(
-                    s.manga.label(), Modifier.weight(1f), color = Color.White, maxLines = 1,
+                    (active?.manga ?: s.manga).label(), Modifier.weight(1f), color = Color.White, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -228,7 +233,7 @@ private fun ReaderContent(
                         }
                     }
                     Text(
-                        "${(drag?.toInt() ?: page) + 1} / ${s.pageCount}", Modifier.weight(1f),
+                        "${active?.let { it.page + 1 } ?: ((drag?.toInt() ?: page) + 1)} / ${active?.count ?: s.pageCount}", Modifier.weight(1f),
                         color = Color.White, textAlign = TextAlign.Center,
                     )
                     if (prev != null || next != null) {
@@ -240,7 +245,7 @@ private fun ReaderContent(
             }
         }
 
-        if (!showUi && atEnd && next != null) {
+        if (!showUi && atEnd && next != null && merged.isEmpty() && !autoMerging) {
             Button(
                 onClick = { onChapter(next.id, 0) },
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 40.dp),
@@ -253,7 +258,7 @@ private fun ReaderContent(
 
         if (!showUi) {
             Text(
-                "${page + 1} / ${s.pageCount}", color = Color.White,
+                "${active?.let { it.page + 1 } ?: (page + 1)} / ${active?.count ?: s.pageCount}", color = Color.White,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 6.dp)
                     .background(Color(0xFF15141A).copy(alpha = 0.8f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -364,6 +369,21 @@ private fun Continuous(
     val rtl = prefs.direction == ReadingDirection.RTL
     val list = rememberLazyListState(initialFirstVisibleItemIndex = vm.currentPage.value.coerceIn(0, total - 1))
     val goNext by rememberUpdatedState(onNext)
+    val segs by vm.segs.collectAsStateWithLifecycle()
+    val aState by vm.appendState.collectAsStateWithLifecycle()
+    val merge = vertical && prefs.continuous // following chapters are appended below, no button needed
+    val segsNow by rememberUpdatedState(segs)
+    // Global item index -> (appended chapter or null for the main one, page inside it).
+    fun locate(idx: Int): Pair<Seg?, Int> {
+        if (idx < total) return null to idx
+        var start = total
+        for (sg in segsNow) {
+            if (idx <= start + sg.count) return sg to (idx - start - 1).coerceAtLeast(0)
+            start += sg.count + 1
+        }
+        // Past the last page = the loading/error row: still inside the last appended chapter.
+        return segsNow.lastOrNull()?.let { it to it.count - 1 } ?: (null to total - 1)
+    }
     val pullPx = with(LocalDensity.current) { 96.dp.toPx() }
     // Webtoon: keep dragging up past the end of the chapter -> open the next one (once).
     val autoNext = remember(list) {
@@ -372,7 +392,7 @@ private fun Continuous(
             var fired = false
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 if (source != NestedScrollSource.UserInput) return Offset.Zero
-                if (available.y < 0f && !list.canScrollForward) {
+                if (available.y < 0f && !list.canScrollForward && segsNow.isEmpty() && !merge) {
                     pull -= available.y
                     if (pull > pullPx && !fired) { fired = true; goNext() }
                 } else pull = 0f
@@ -384,8 +404,13 @@ private fun Continuous(
     LaunchedEffect(list) {
         snapshotFlow {
             val info = list.layoutInfo
-            if (info.visibleItemsInfo.isNotEmpty() && !list.canScrollForward) total - 1 else list.firstVisibleItemIndex
-        }.collect { vm.onPage(it) }
+            if (info.visibleItemsInfo.isNotEmpty() && !list.canScrollForward) info.totalItemsCount - 1 else list.firstVisibleItemIndex
+        }.collect { idx ->
+            val (sg, pg) = locate(idx)
+            if (sg == null) vm.onPage(pg) else vm.onPage(total - 1)
+            vm.onSeg(sg, pg)
+            if (merge && idx >= list.layoutInfo.totalItemsCount - 4) vm.appendNext()
+        }
     }
     LaunchedEffect(list) {
         vm.cmds.collect { c ->
@@ -403,6 +428,31 @@ private fun Continuous(
             LazyColumn(Modifier.fillMaxSize().nestedScroll(autoNext), state = list, verticalArrangement = Arrangement.spacedBy(prefs.gap.dp)) {
                 items(total, key = { it }) { i ->
                     PageView(i, s.loader, PageLayout.WEBTOON, Modifier.fillMaxWidth(), tint = prefs.bg.content)
+                }
+                segs.forEach { sg ->
+                    item(key = "h${sg.manga.id}") {
+                        Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            HorizontalDivider(Modifier.padding(horizontal = 48.dp), color = prefs.bg.content.copy(alpha = 0.35f))
+                            Text(
+                                sg.manga.label(), Modifier.padding(top = 20.dp, start = 16.dp, end = 16.dp), color = prefs.bg.content,
+                                textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+                    items(sg.count, key = { "${sg.manga.id}:$it" }) { i ->
+                        PageView(i, sg.loader, PageLayout.WEBTOON, Modifier.fillMaxWidth(), tint = prefs.bg.content)
+                    }
+                }
+                if (merge && aState != Append.IDLE) item(key = "append-state") {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (aState == Append.LOADING) {
+                            CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+                            Text(stringResource(R.string.chapter_loading), Modifier.padding(top = 12.dp), color = prefs.bg.content)
+                        } else {
+                            Text(stringResource(R.string.chapter_load_failed), color = prefs.bg.content)
+                            Button({ vm.appendNext(retry = true) }, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
+                        }
+                    }
                 }
             }
         }

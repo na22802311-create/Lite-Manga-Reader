@@ -86,6 +86,17 @@ fun SettingsScreen(vm: AppViewModel) {
         Section {
             Text(stringResource(R.string.reader_settings), style = MaterialTheme.typography.titleMedium)
             ReaderPrefsPanel(p, vm)
+            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.continuous))
+                    Text(
+                        stringResource(R.string.continuous_note),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(p.continuous, { vm.set(K.CONTINUOUS, it) })
+            }
         }
 
         Section {

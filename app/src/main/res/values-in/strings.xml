@@ -135,4 +135,9 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="update_checking">Memeriksa…</string>
     <string name="update_uptodate">Anda sudah memakai versi terbaru</string>
     <string name="update_check_failed">Gagal memeriksa pembaruan</string>
+    <string name="continuous">Continuous Chapter Reading</string>
+    <string name="continuous_note">Menggabungkan beberapa chapter menjadi satu halaman panjang untuk membaca secara berurutan. Berlaku pada mode baca vertikal (webtoon).</string>
+    <string name="chapter_loading">Memuat chapter berikutnya…</string>
+    <string name="chapter_load_failed">Chapter berikutnya gagal dimuat.</string>
+    <string name="retry">Coba lagi</string>
 </resources>

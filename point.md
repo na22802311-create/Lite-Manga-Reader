@@ -87,3 +87,7 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 
 ## Iterasi 19
 - Pindah tab lambat: grouping+sorting daftar (buildItems, ~2000 komik) dijalankan di thread utama tiap tab Library dibuka. Sekarang di Dispatchers.Default dan hasil terakhir disimpan, jadi kembali ke tab langsung tampil.
+
+## Iterasi 20
+- Continuous Chapter Reading: switch di Pengaturan > Pengaturan pembaca (pref continuous, bawaan OFF). ON + mode vertikal/webtoon: chapter berikutnya ditambahkan di bawah saat mendekati akhir (4 item terakhir), dengan garis pemisah + judul, indikator memuat, dan pesan error + tombol Coba lagi (chapter di atas tetap terbaca). Tidak ada chapter ganda. Progres disimpan per chapter dan halaman; tombol prev/next mengikuti chapter yang sedang dibaca. OFF = perilaku lama (tombol Lanjut / tarik untuk chapter berikutnya).
+- Belum dikompilasi/diuji di perangkat; mode halaman (horizontal/pager) tidak ikut digabung.

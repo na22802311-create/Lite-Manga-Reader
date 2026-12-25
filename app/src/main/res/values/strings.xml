@@ -135,4 +135,9 @@ Tap “Import manga” to add files or scan a folder.</string>
     <string name="update_checking">Checking…</string>
     <string name="update_uptodate">You have the latest version</string>
     <string name="update_check_failed">Could not check for updates</string>
+    <string name="continuous">Continuous Chapter Reading</string>
+    <string name="continuous_note">Joins several chapters into one long page so you can read on without opening the next chapter. Works in vertical (webtoon) reading.</string>
+    <string name="chapter_loading">Loading next chapter…</string>
+    <string name="chapter_load_failed">Could not load the next chapter.</string>
+    <string name="retry">Try again</string>
 </resources>
