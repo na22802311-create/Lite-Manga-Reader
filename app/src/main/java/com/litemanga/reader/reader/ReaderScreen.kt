@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import android.view.KeyEvent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -173,6 +174,25 @@ private fun ReaderContent(
     val prev = if (active != null) vm.neighbor(-1) else s.prev
     val aState by vm.appendState.collectAsStateWithLifecycle()
     val autoMerging = prefs.continuous && vertical && aState != Append.FAILED
+
+    // Hardware volume keys (Settings > Keybind). Registered only while enabled and the reader is on screen, so the
+    // system volume works normally everywhere else. Returning false hands the key back to the system.
+    val keyAct by rememberUpdatedState({ code: Int ->
+        val a = if (code == KeyEvent.KEYCODE_VOLUME_UP) prefs.volUp else prefs.volDown
+        if (sheet != null) false else when (a) {
+            KeyAction.NONE -> false
+            KeyAction.NEXT_PAGE -> { vm.step(1); true }
+            KeyAction.PREV_PAGE -> { vm.step(-1); true }
+            KeyAction.SCROLL_DOWN -> { vm.scroll(0.4f); true }
+            KeyAction.SCROLL_UP -> { vm.scroll(-0.4f); true }
+            KeyAction.NEXT_CHAPTER -> { next?.let { onChapter(it.id, 0) }; true }
+            KeyAction.PREV_CHAPTER -> { prev?.let { onChapter(it.id, -1) }; true }
+        }
+    })
+    DisposableEffect(prefs.keybind) {
+        if (prefs.keybind) KeyRouter.handler = { keyAct(it) }
+        onDispose { KeyRouter.handler = null }
+    }
 
     // Tap zones: 30% / 40% / 30%. Center toggles the controls. Forward tap on the last page opens the next chapter.
     val onTap: (Offset, IntSize) -> Unit = { p, size ->
@@ -327,6 +347,7 @@ private fun Paged(
                 is ReaderCmd.Go -> state.scrollToPage((c.page / div).coerceIn(0, count - 1))
                 is ReaderCmd.GoIn -> state.scrollToPage((c.page / div).coerceIn(0, count - 1))
                 is ReaderCmd.Step -> state.animateScrollToPage((state.currentPage + c.delta).coerceIn(0, count - 1))
+                is ReaderCmd.Scroll -> state.animateScrollToPage((state.currentPage + if (c.fraction > 0) 1 else -1).coerceIn(0, count - 1))
             }
         }
     }
@@ -435,6 +456,9 @@ private fun Continuous(
                 is ReaderCmd.Step ->
                     if (vertical) list.animateScrollBy(c.delta * list.layoutInfo.viewportSize.height * 0.85f)
                     else list.animateScrollToItem((list.firstVisibleItemIndex + c.delta).coerceIn(0, total - 1))
+                is ReaderCmd.Scroll ->
+                    if (vertical) list.animateScrollBy(c.fraction * list.layoutInfo.viewportSize.height)
+                    else list.animateScrollToItem((list.firstVisibleItemIndex + if (c.fraction > 0) 1 else -1).coerceIn(0, total - 1))
             }
         }
     }

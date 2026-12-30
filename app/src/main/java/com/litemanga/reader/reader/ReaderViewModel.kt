@@ -55,6 +55,8 @@ sealed interface ReaderCmd {
     data class GoIn(val page: Int) : ReaderCmd
     /** +1 = next page in reading order, -1 = previous. */
     data class Step(val delta: Int) : ReaderCmd
+    /** Small scroll by [fraction] of the viewport (vertical lists); a paged reader just turns one page. */
+    data class Scroll(val fraction: Float) : ReaderCmd
 }
 
 class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewModel(app) {
@@ -202,6 +204,7 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
     fun go(page: Int) { cmds.tryEmit(ReaderCmd.Go(page)) }
     fun goIn(page: Int) { cmds.tryEmit(ReaderCmd.GoIn(page)) }
     fun step(delta: Int) { cmds.tryEmit(ReaderCmd.Step(delta)) }
+    fun scroll(fraction: Float) { cmds.tryEmit(ReaderCmd.Scroll(fraction)) }
 
     fun toggleBookmark() {
         if (active.value != null) return

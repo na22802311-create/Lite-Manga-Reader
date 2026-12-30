@@ -3,6 +3,7 @@ package com.litemanga.reader
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.litemanga.reader.models.ThemeMode
+import com.litemanga.reader.reader.KeyRouter
 import com.litemanga.reader.reader.ReaderScreen
 import com.litemanga.reader.ui.AppViewModel
 import com.litemanga.reader.ui.screens.MainScaffold
@@ -73,6 +75,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    // Volume keys only reach the reader while it has registered a handler; everywhere else (and with Keybind OFF)
+    // they fall through to the system and change the volume as usual.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = KeyRouter.dispatch(event) || super.dispatchKeyEvent(event)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

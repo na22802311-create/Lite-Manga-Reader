@@ -140,4 +140,17 @@ Tap “Import manga” to add files or scan a folder.</string>
     <string name="chapter_loading">Loading next chapter…</string>
     <string name="chapter_load_failed">Could not load the next chapter.</string>
     <string name="retry">Try again</string>
+    <string name="keybind_title">Keybind Settings</string>
+    <string name="keybind_enable">Enable keybind</string>
+    <string name="keybind_note">Off by default. When on, the volume keys control reading inside the reader; everywhere else they change the volume as usual. Choose None to keep a key as normal volume.</string>
+    <string name="keybind_vol_up">Volume Up</string>
+    <string name="keybind_vol_down">Volume Down</string>
+    <string name="keybind_reset">Reset to default</string>
+    <string name="key_next_page">Next page</string>
+    <string name="key_prev_page">Previous page</string>
+    <string name="key_scroll_down">Scroll down</string>
+    <string name="key_scroll_up">Scroll up</string>
+    <string name="key_next_chapter">Next chapter</string>
+    <string name="key_prev_chapter">Previous chapter</string>
+    <string name="key_none">None</string>
 </resources>

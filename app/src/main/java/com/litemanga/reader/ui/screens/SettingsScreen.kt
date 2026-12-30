@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litemanga.reader.R
+import com.litemanga.reader.models.KeyAction
 import com.litemanga.reader.models.ThemeMode
 import com.litemanga.reader.reader.EnumChips
 import com.litemanga.reader.reader.PrefTitle
@@ -97,6 +99,35 @@ fun SettingsScreen(vm: AppViewModel) {
                 }
                 Switch(p.continuous, { vm.set(K.CONTINUOUS, it) })
             }
+        }
+
+        Section {
+            Text(stringResource(R.string.keybind_title), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(stringResource(R.string.keybind_enable))
+                    Text(
+                        stringResource(R.string.keybind_note),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(p.keybind, { vm.set(K.KEYBIND, it) })
+            }
+            // Dimmed while the feature is off; the choices are still saved so they are ready when it is switched on.
+            Column(Modifier.alpha(if (p.keybind) 1f else 0.5f)) {
+                PrefTitle(R.string.keybind_vol_up)
+                EnumChips(KeyAction.entries, p.volUp, { it.label }) { vm.setEnum(K.VOL_UP, it) }
+                PrefTitle(R.string.keybind_vol_down)
+                EnumChips(KeyAction.entries, p.volDown, { it.label }) { vm.setEnum(K.VOL_DOWN, it) }
+            }
+            OutlinedButton(
+                {
+                    vm.set(K.KEYBIND, false)
+                    vm.setEnum(K.VOL_UP, KeyAction.NEXT_PAGE)
+                    vm.setEnum(K.VOL_DOWN, KeyAction.PREV_PAGE)
+                },
+                Modifier.padding(top = 12.dp),
+            ) { Text(stringResource(R.string.keybind_reset)) }
         }
 
         Section {

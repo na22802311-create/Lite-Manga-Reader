@@ -27,6 +27,9 @@ object K {
     val AUTO_WEBTOON = booleanPreferencesKey("auto_webtoon")
     val SHOW_ADULT = booleanPreferencesKey("show_adult")
     val CONTINUOUS = booleanPreferencesKey("continuous")
+    val KEYBIND = booleanPreferencesKey("keybind")
+    val VOL_UP = stringPreferencesKey("vol_up")
+    val VOL_DOWN = stringPreferencesKey("vol_down")
 }
 
 data class Prefs(
@@ -50,6 +53,10 @@ data class Prefs(
     val showAdult: Boolean = false,
     /** Following chapters are appended below the current one in vertical (webtoon) reading. */
     val continuous: Boolean = false,
+    /** Hardware volume keys control the reader. OFF on every fresh install and never switched on by an update. */
+    val keybind: Boolean = false,
+    val volUp: KeyAction = KeyAction.NEXT_PAGE,
+    val volDown: KeyAction = KeyAction.PREV_PAGE,
 )
 
 private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, def: E): E =
@@ -76,6 +83,9 @@ class SettingsStore(private val ctx: Context) {
                 autoWebtoon = p[K.AUTO_WEBTOON] ?: true,
                 showAdult = p[K.SHOW_ADULT] ?: false,
                 continuous = p[K.CONTINUOUS] ?: false,
+                keybind = p[K.KEYBIND] ?: false,
+                volUp = p.enum(K.VOL_UP, KeyAction.NEXT_PAGE),
+                volDown = p.enum(K.VOL_DOWN, KeyAction.PREV_PAGE),
             )
         }
 

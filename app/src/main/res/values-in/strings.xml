@@ -140,4 +140,17 @@ Ketuk “Impor manga” untuk menambah file atau memindai folder.</string>
     <string name="chapter_loading">Memuat chapter berikutnya…</string>
     <string name="chapter_load_failed">Chapter berikutnya gagal dimuat.</string>
     <string name="retry">Coba lagi</string>
+    <string name="keybind_title">Pengaturan Keybind</string>
+    <string name="keybind_enable">Aktifkan keybind</string>
+    <string name="keybind_note">Nonaktif secara default. Saat aktif, tombol volume mengatur bacaan di dalam pembaca; di tempat lain tetap mengubah volume seperti biasa. Pilih Nonaktif agar tombol tetap menjadi volume normal.</string>
+    <string name="keybind_vol_up">Volume Atas</string>
+    <string name="keybind_vol_down">Volume Bawah</string>
+    <string name="keybind_reset">Atur ulang ke default</string>
+    <string name="key_next_page">Halaman berikutnya</string>
+    <string name="key_prev_page">Halaman sebelumnya</string>
+    <string name="key_scroll_down">Gulir ke bawah</string>
+    <string name="key_scroll_up">Gulir ke atas</string>
+    <string name="key_next_chapter">Chapter berikutnya</string>
+    <string name="key_prev_chapter">Chapter sebelumnya</string>
+    <string name="key_none">Nonaktif</string>
 </resources>

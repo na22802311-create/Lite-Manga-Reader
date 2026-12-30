@@ -95,3 +95,11 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 ## Iterasi 21
 - Continuous: ketukan di zona bawah tidak lagi membuka chapter berikutnya (atEnd selalu benar di chapter tambahan) -> loncat sendiri. Saat continuous ON, ketukan hanya menggulir.
 - Slider halaman memakai chapter yang sedang dibaca (active), bukan chapter pertama; perintah GoIn menghitung indeks dari posisi chapter itu, jadi tidak lagi reset ke awal chapter pertama.
+
+## Iterasi 22 — Custom Keybind (tombol volume)
+- Menu baru "Keybind Settings" di Pengaturan: switch aktif/nonaktif, aksi Volume Atas, aksi Volume Bawah, tombol Reset ke default. Disimpan di DataStore (K.KEYBIND, K.VOL_UP, K.VOL_DOWN).
+- Default: **OFF** setelah instal baru (dan update tidak pernah menyalakannya). Default aksi: Volume Atas = halaman berikutnya, Volume Bawah = halaman sebelumnya.
+- Aksi: Next/Previous Page, Scroll Down/Up, Next/Previous Chapter, None (tombol tetap jadi volume normal).
+- `KeyRouter` + `MainActivity.dispatchKeyEvent`: hanya VOLUME_UP/DOWN. Satu tekan = satu aksi (repeatCount > 0 diabaikan saat ditahan). Handler hanya terpasang saat keybind ON dan layar baca tampil, jadi di luar pembaca / saat OFF volume bekerja normal. Saat panel (pengaturan/bookmark) terbuka, volume normal.
+- Berfungsi di mode vertikal/webtoon dan halaman (pager). Scroll = 0.4 tinggi layar; Next Page di mode vertikal = 0.85 tinggi layar (sama dengan ketuk).
+- Belum dikompilasi/diuji di perangkat; cek build Actions dulu. Tes unit: KeybindTest.
