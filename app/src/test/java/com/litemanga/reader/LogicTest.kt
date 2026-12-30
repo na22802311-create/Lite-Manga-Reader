@@ -43,6 +43,13 @@ class LogicTest {
         assertFalse(looksAdult("MG Komik (ID)", "West Manga (ID)", "KomikIndoID (ID)"))
     }
 
+    @Test fun docIdFromFilePath() {
+        assertEquals("primary:MH/downloads/A/Chapter 01.cbz", com.litemanga.reader.library.docIdFromPath("/storage/emulated/0/MH/downloads/A/Chapter 01.cbz"))
+        assertEquals("primary:x/y.cbz", com.litemanga.reader.library.docIdFromPath("/sdcard/x/y.cbz"))
+        assertEquals("1A2B-3C4D:Comics/y.cbz", com.litemanga.reader.library.docIdFromPath("/storage/1A2B-3C4D/Comics/y.cbz"))
+        assertNull(com.litemanga.reader.library.docIdFromPath("/data/user/0/app/cache/y.cbz"))
+    }
+
     @Test fun tempNamesAreSkipped() {
         assertTrue(com.litemanga.reader.library.isTempName("Chapter 09.1_56fb71_tmp"))
         assertTrue(com.litemanga.reader.library.isTempName("Chapter 01.cbz.tmp"))

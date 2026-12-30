@@ -103,3 +103,10 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - `KeyRouter` + `MainActivity.dispatchKeyEvent`: hanya VOLUME_UP/DOWN. Satu tekan = satu aksi (repeatCount > 0 diabaikan saat ditahan). Handler hanya terpasang saat keybind ON dan layar baca tampil, jadi di luar pembaca / saat OFF volume bekerja normal. Saat panel (pengaturan/bookmark) terbuka, volume normal.
 - Berfungsi di mode vertikal/webtoon dan halaman (pager). Scroll = 0.4 tinggi layar; Next Page di mode vertikal = 0.85 tinggi layar (sama dengan ketuk).
 - Belum dikompilasi/diuji di perangkat; cek build Actions dulu. Tes unit: KeybindTest.
+
+## Iterasi 23 — Buka dari File Manager: chapter lain otomatis terbaca
+- `LibraryRepository.addExternal`: setelah file dibuka dari File Manager, file komik lain di folder yang sama ditambahkan ke library dengan nama folder yang sama (entri ringan: jumlah halaman & cover muncul saat pertama dibuka). Navigasi Next/Previous Chapter yang sudah ada (siblings by folder, natural sort) dipakai apa adanya.
+- Folder dibaca lewat: (1) izin folder persisten yang sudah dimiliki (hasil "Pindai folder"), atau (2) path file biasa bila app boleh membacanya. Tanpa keduanya hanya file yang dibuka yang masuk (batas Android, tidak bisa melihat isi folder tanpa izin).
+- Path/URI file manager dipetakan ke docKey penyimpanan eksternal, jadi file yang sudah ada di library dari hasil scan dikenali (tidak dobel) dan memakai folder-nya.
+- Hanya file komik (bukan gambar lepas), dan file `_tmp/.part` dilewati. Membuka Chapter 05 tetap mulai dari Chapter 05.
+- `MangaDao.setFolder` baru (tanpa perubahan skema). Tes: `docIdFromFilePath`.

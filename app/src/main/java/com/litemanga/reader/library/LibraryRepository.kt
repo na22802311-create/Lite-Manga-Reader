@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import com.litemanga.reader.database.AppDatabase
 import com.litemanga.reader.database.BookmarkEntity
 import com.litemanga.reader.database.MangaEntity
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.URLDecoder
 
 class LibraryRepository(private val ctx: Context, db: AppDatabase) {
     private val dao = db.manga()
@@ -86,22 +88,82 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         r
     }
 
-    /** Opens a file handed over by a file manager (ACTION_VIEW). Returns the manga id. */
+    /**
+     * Opens a file handed over by a file manager (ACTION_VIEW). Returns the manga id.
+     * The other comic files of the same folder are added to the library under the same folder name, so the existing
+     * previous/next-chapter navigation works. That needs read access to the folder: a folder grant we already hold
+     * (Pindai folder) or a plain file path; if neither is available only the opened file is added.
+     */
     suspend fun addExternal(uri: Uri): Long? = withContext(Dispatchers.IO) {
-        dao.byUri(uri.toString())?.let { return@withContext it.id }
         known = null
-        val name = Files.name(ctx, uri) ?: return@withContext null
-        val fmt = supported(name) ?: return@withContext null
-        var u = uri
-        if (!persist(uri)) {
-            // No lasting permission: keep a private copy so the entry still opens after a restart.
-            val copy = File(File(ctx.filesDir, "opened").apply { mkdirs() }, "${System.currentTimeMillis()}_$name")
-            ctx.contentResolver.openInputStream(uri)?.use { i -> copy.outputStream().use { i.copyTo(it) } }
-                ?: return@withContext null
-            u = Uri.fromFile(copy)
+        val docId = externalDocId(uri)
+        val tree = docId?.let(::grantedTree)
+        val inTree = if (docId != null && tree != null) DocumentsContract.buildDocumentUriUsingTree(tree, docId) else null
+        val selfKey = if (docId != null) "$EXT_AUTH|$docId" else docKey(uri.toString())
+        val existing = dao.byUri(uri.toString()) ?: dao.snapshot().firstOrNull { docKey(it.uri) == selfKey }
+        val sib = runCatching { siblingsOf(uri, docId, tree) }.getOrNull()
+        val folder = existing?.folder?.takeIf { it.isNotBlank() } ?: sib?.first.orEmpty()
+
+        var id = existing?.id
+        if (existing == null) {
+            val name = Files.name(ctx, uri) ?: return@withContext null
+            val fmt = supported(name) ?: return@withContext null
+            var u = inTree ?: uri
+            if (inTree == null && !persist(uri)) {
+                // No lasting permission: keep a private copy so the entry still opens after a restart.
+                val copy = File(File(ctx.filesDir, "opened").apply { mkdirs() }, "${System.currentTimeMillis()}_$name")
+                ctx.contentResolver.openInputStream(uri)?.use { i -> copy.outputStream().use { i.copyTo(it) } }
+                    ?: return@withContext null
+                u = Uri.fromFile(copy)
+            }
+            add(u, name.substringBeforeLast('.'), Files.size(ctx, u), fmt, folder, Result())
+            id = dao.byUri(u.toString())?.id
+        } else if (existing.folder.isBlank() && folder.isNotBlank()) dao.setFolder(existing.id, folder)
+
+        if (id != null && sib != null && folder.isNotBlank()) {
+            for (k in sib.second) {
+                if (k.isDir || isTempName(k.name)) continue
+                val f = supported(k.name) ?: continue
+                if (f == MangaFormat.IMAGE) continue // loose images are pages of a folder, not chapters
+                addLight(k.uri, k.name.substringBeforeLast('.'), k.size, f, folder)
+            }
         }
-        add(u, name.substringBeforeLast('.'), Files.size(ctx, u), fmt, "", Result())
-        dao.byUri(u.toString())?.id
+        id
+    }
+
+    private fun externalDocId(u: Uri): String? {
+        docKey(u.toString()).takeIf { it.startsWith("$EXT_AUTH|") }?.let { return it.substringAfter('|') }
+        val path = if (u.scheme == "file") u.path else runCatching { URLDecoder.decode(u.encodedPath.orEmpty(), "UTF-8") }.getOrNull()
+        return path?.let(::docIdFromPath)
+    }
+
+    /** A persisted folder grant on shared storage that covers [docId], or null. */
+    private fun grantedTree(docId: String): Uri? =
+        ctx.contentResolver.persistedUriPermissions.filter { it.isReadPermission && it.uri.authority == EXT_AUTH }.map { it.uri }.firstOrNull { t ->
+            val root = runCatching { DocumentsContract.getTreeDocumentId(t) }.getOrNull() ?: return@firstOrNull false
+            docId == root || (if (root.endsWith(":")) docId.startsWith(root) else docId.startsWith("$root/"))
+        }
+
+    /** Folder name and entries next to the opened file, or null when the folder cannot be read. */
+    private fun siblingsOf(uri: Uri, docId: String?, tree: Uri?): Pair<String, List<Files.Child>>? {
+        if (docId != null && tree != null) {
+            val parent = docId.substringBeforeLast('/', "")
+            if (parent.isBlank()) return null
+            val dir = DocumentsContract.buildDocumentUriUsingTree(tree, parent)
+            return parent.substringAfterLast('/').substringAfterLast(':') to Files.list(ctx, dir)
+        }
+        val path = if (uri.scheme == "file") uri.path else docId?.let { id -> // plain path: only works if the app may read it
+            if (id.startsWith("primary:")) "/storage/emulated/0/" + id.substringAfter(':') else null
+        }
+        val dir = path?.let { File(it).parentFile } ?: return null
+        val kids = dir.listFiles() ?: return null
+        return dir.name to kids.map { Files.Child(Uri.fromFile(it), it.name, it.isDirectory, it.length()) }
+    }
+
+    /** Adds an entry without opening it: page count and cover appear on first open (same as RAR/TAR). */
+    private suspend fun addLight(uri: Uri, title: String, size: Long, fmt: MangaFormat, folder: String) {
+        if (!knownKeys().add(docKey(uri.toString()))) return
+        dao.insert(MangaEntity(uri = uri.toString(), title = title, format = fmt.name, folder = folder, sizeBytes = size, addedAt = System.currentTimeMillis()))
     }
 
     // Files already in the library, by docKey. Rebuilt at the start of every import so deletions are respected.
