@@ -12,6 +12,7 @@ import com.litemanga.reader.models.MangaFormat
 import com.litemanga.reader.reader.Sources
 import com.litemanga.reader.utils.CacheManager
 import com.litemanga.reader.utils.Files
+import com.litemanga.reader.utils.NaturalOrder
 import com.litemanga.reader.utils.Thumbs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -102,7 +103,12 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         val selfKey = if (docId != null) "$EXT_AUTH|$docId" else docKey(uri.toString())
         val existing = dao.byUri(uri.toString()) ?: dao.snapshot().firstOrNull { docKey(it.uri) == selfKey }
         val sib = runCatching { siblingsOf(uri, docId, tree) }.getOrNull()
-        val folder = existing?.folder?.takeIf { it.isNotBlank() } ?: sib?.first.orEmpty()
+        // A loose picture: open its whole folder as one manga, starting at that picture.
+        val picName = Files.name(ctx, uri)
+        if (sib != null && picName != null && MangaFormat.fromName(picName) == MangaFormat.IMAGE) {
+            openImageFolder(picName, sib)?.let { return@withContext it }
+        }
+        val folder = existing?.folder?.takeIf { it.isNotBlank() } ?: sib?.name.orEmpty()
 
         var id = existing?.id
         if (existing == null) {
@@ -121,7 +127,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         } else if (existing.folder.isBlank() && folder.isNotBlank()) dao.setFolder(existing.id, folder)
 
         if (id != null && sib != null && folder.isNotBlank()) {
-            for (k in sib.second) {
+            for (k in sib.kids) {
                 if (k.isDir || isTempName(k.name)) continue
                 val f = supported(k.name) ?: continue
                 if (f == MangaFormat.IMAGE) continue // loose images are pages of a folder, not chapters
@@ -129,6 +135,19 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
             }
         }
         id
+    }
+
+    private class Sib(val name: String, val dir: Uri, val kids: List<Files.Child>)
+
+    private suspend fun openImageFolder(pic: String, s: Sib): Long? {
+        val key = docKey(s.dir.toString())
+        val id = (dao.byUri(s.dir.toString()) ?: dao.snapshot().firstOrNull { docKey(it.uri) == key })?.id
+            ?: run { add(s.dir, s.name, 0, MangaFormat.FOLDER, "", Result()); dao.byUri(s.dir.toString())?.id }
+            ?: return null
+        val pages = s.kids.filter { !it.isDir && MangaFormat.isImage(it.name) }.sortedWith { a, b -> NaturalOrder.compare(a.name, b.name) }
+        val at = pages.indexOfFirst { it.name == pic }
+        if (at >= 0) dao.saveProgress(id, at, System.currentTimeMillis())
+        return id
     }
 
     private fun externalDocId(u: Uri): String? {
@@ -145,19 +164,19 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         }
 
     /** Folder name and entries next to the opened file, or null when the folder cannot be read. */
-    private fun siblingsOf(uri: Uri, docId: String?, tree: Uri?): Pair<String, List<Files.Child>>? {
+    private fun siblingsOf(uri: Uri, docId: String?, tree: Uri?): Sib? {
         if (docId != null && tree != null) {
             val parent = docId.substringBeforeLast('/', "")
             if (parent.isBlank()) return null
             val dir = DocumentsContract.buildDocumentUriUsingTree(tree, parent)
-            return parent.substringAfterLast('/').substringAfterLast(':') to Files.list(ctx, dir)
+            return Sib(parent.substringAfterLast('/').substringAfterLast(':'), dir, Files.list(ctx, dir))
         }
         val path = if (uri.scheme == "file") uri.path else docId?.let { id -> // plain path: only works if the app may read it
             if (id.startsWith("primary:")) "/storage/emulated/0/" + id.substringAfter(':') else null
         }
         val dir = path?.let { File(it).parentFile } ?: return null
         val kids = dir.listFiles() ?: return null
-        return dir.name to kids.map { Files.Child(Uri.fromFile(it), it.name, it.isDirectory, it.length()) }
+        return Sib(dir.name, Uri.fromFile(dir), kids.map { Files.Child(Uri.fromFile(it), it.name, it.isDirectory, it.length()) })
     }
 
     /** Adds an entry without opening it: page count and cover appear on first open (same as RAR/TAR). */

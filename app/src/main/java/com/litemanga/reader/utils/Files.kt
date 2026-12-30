@@ -33,6 +33,8 @@ object Files {
 
     /** Lists a SAF directory (tree uri or document-under-tree uri) with a single query. */
     fun list(ctx: Context, dir: Uri): List<Child> {
+        if (dir.scheme == "file") // plain folder (opened from a file manager with direct path access)
+            return File(dir.path.orEmpty()).listFiles().orEmpty().map { Child(Uri.fromFile(it), it.name, it.isDirectory, it.length()) }
         val parentId = if (DocumentsContract.isDocumentUri(ctx, dir)) DocumentsContract.getDocumentId(dir)
         else DocumentsContract.getTreeDocumentId(dir)
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(dir, parentId)

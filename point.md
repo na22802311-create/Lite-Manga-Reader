@@ -110,3 +110,8 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - Path/URI file manager dipetakan ke docKey penyimpanan eksternal, jadi file yang sudah ada di library dari hasil scan dikenali (tidak dobel) dan memakai folder-nya.
 - Hanya file komik (bukan gambar lepas), dan file `_tmp/.part` dilewati. Membuka Chapter 05 tetap mulai dari Chapter 05.
 - `MangaDao.setFolder` baru (tanpa perubahan skema). Tes: `docIdFromFilePath`.
+
+## Iterasi 24 — Buka foto dari File Manager: seluruh foto di folder tersambung
+- Membuka satu gambar (JPG/PNG/WEBP/BMP/GIF/AVIF) dari File Manager membuka **seluruh folder** sebagai satu manga (format DIR), urut natural, dan mulai dari foto yang diketuk (`dao.saveProgress` ke indeks foto itu). Folder yang sama tidak dobel (dikenali lewat docKey, termasuk hasil Pindai folder).
+- Syarat sama seperti chapter: butuh izin folder persisten (Pindai folder) atau path yang bisa dibaca. Tanpa itu hanya foto tunggal yang terbuka (perilaku lama).
+- `Files.list` kini juga membaca folder `file://`.
