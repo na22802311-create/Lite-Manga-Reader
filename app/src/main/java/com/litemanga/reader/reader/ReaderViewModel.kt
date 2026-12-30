@@ -51,6 +51,8 @@ class Active(val manga: MangaEntity, val page: Int, val count: Int)
 
 sealed interface ReaderCmd {
     data class Go(val page: Int) : ReaderCmd
+    /** Page inside the chapter being read, which may be an appended one (used by the slider). */
+    data class GoIn(val page: Int) : ReaderCmd
     /** +1 = next page in reading order, -1 = previous. */
     data class Step(val delta: Int) : ReaderCmd
 }
@@ -198,6 +200,7 @@ class ReaderViewModel(app: Application, handle: SavedStateHandle) : PrefsViewMod
 
     fun onPage(i: Int) { currentPage.value = i }
     fun go(page: Int) { cmds.tryEmit(ReaderCmd.Go(page)) }
+    fun goIn(page: Int) { cmds.tryEmit(ReaderCmd.GoIn(page)) }
     fun step(delta: Int) { cmds.tryEmit(ReaderCmd.Step(delta)) }
 
     fun toggleBookmark() {

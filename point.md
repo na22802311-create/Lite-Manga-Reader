@@ -91,3 +91,7 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 ## Iterasi 20
 - Continuous Chapter Reading: switch di Pengaturan > Pengaturan pembaca (pref continuous, bawaan OFF). ON + mode vertikal/webtoon: chapter berikutnya ditambahkan di bawah saat mendekati akhir (4 item terakhir), dengan garis pemisah + judul, indikator memuat, dan pesan error + tombol Coba lagi (chapter di atas tetap terbaca). Tidak ada chapter ganda. Progres disimpan per chapter dan halaman; tombol prev/next mengikuti chapter yang sedang dibaca. OFF = perilaku lama (tombol Lanjut / tarik untuk chapter berikutnya).
 - Belum dikompilasi/diuji di perangkat; mode halaman (horizontal/pager) tidak ikut digabung.
+
+## Iterasi 21
+- Continuous: ketukan di zona bawah tidak lagi membuka chapter berikutnya (atEnd selalu benar di chapter tambahan) -> loncat sendiri. Saat continuous ON, ketukan hanya menggulir.
+- Slider halaman memakai chapter yang sedang dibaca (active), bukan chapter pertama; perintah GoIn menghitung indeks dari posisi chapter itu, jadi tidak lagi reset ke awal chapter pertama.

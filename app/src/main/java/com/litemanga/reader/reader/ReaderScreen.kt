@@ -164,7 +164,10 @@ private fun ReaderContent(
     val mode = if (s.webtoon && prefs.autoWebtoon) ReaderMode.WEBTOON else prefs.mode
     val vertical = mode == ReaderMode.VERTICAL || mode == ReaderMode.WEBTOON
     val barColor = Color(0xFF15141A).copy(alpha = 0.92f)
-    val atEnd = page >= s.pageCount - 1 || (mode == ReaderMode.TWO_PAGE && page + 1 >= s.pageCount - 1)
+    // With continuous reading the next chapter is appended below, so a tap must only scroll: "last page" there
+    // is true for every appended chapter and a tap used to open the next chapter (skipping ahead).
+    val continuousOn = prefs.continuous && vertical
+    val atEnd = !continuousOn && (page >= s.pageCount - 1 || (mode == ReaderMode.TWO_PAGE && page + 1 >= s.pageCount - 1))
     // While reading an appended chapter, prev/next are relative to it, not to the chapter that was opened.
     val next = if (active != null) vm.neighbor(1) else s.next
     val prev = if (active != null) vm.neighbor(-1) else s.prev
@@ -219,11 +222,12 @@ private fun ReaderContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 var drag by remember { mutableStateOf<Float?>(null) }
-                if (s.pageCount > 1) {
+                val sliderCount = active?.count ?: s.pageCount // the appended chapter being read, not the first one
+                if (sliderCount > 1) {
                     Slider(
-                        value = drag ?: page.toFloat(), onValueChange = { drag = it },
-                        onValueChangeFinished = { drag?.let { vm.go(it.toInt()) }; drag = null },
-                        valueRange = 0f..(s.pageCount - 1).toFloat(),
+                        value = drag ?: (active?.page ?: page).toFloat(), onValueChange = { drag = it },
+                        onValueChangeFinished = { drag?.let { vm.goIn(it.toInt()) }; drag = null },
+                        valueRange = 0f..(sliderCount - 1).toFloat(),
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -321,6 +325,7 @@ private fun Paged(
         vm.cmds.collect { c ->
             when (c) {
                 is ReaderCmd.Go -> state.scrollToPage((c.page / div).coerceIn(0, count - 1))
+                is ReaderCmd.GoIn -> state.scrollToPage((c.page / div).coerceIn(0, count - 1))
                 is ReaderCmd.Step -> state.animateScrollToPage((state.currentPage + c.delta).coerceIn(0, count - 1))
             }
         }
@@ -416,6 +421,17 @@ private fun Continuous(
         vm.cmds.collect { c ->
             when (c) {
                 is ReaderCmd.Go -> list.scrollToItem(c.page.coerceIn(0, total - 1))
+                is ReaderCmd.GoIn -> {
+                    val a = vm.active.value
+                    var start = total // index of the first page of the chapter being read
+                    var count = total
+                    if (a != null) for (sg in segsNow) {
+                        start += 1 // header row
+                        if (sg.manga.id == a.manga.id) { count = sg.count; break }
+                        start += sg.count
+                    }
+                    list.scrollToItem(if (a == null) c.page.coerceIn(0, total - 1) else start + c.page.coerceIn(0, count - 1))
+                }
                 is ReaderCmd.Step ->
                     if (vertical) list.animateScrollBy(c.delta * list.layoutInfo.viewportSize.height * 0.85f)
                     else list.animateScrollToItem((list.firstVisibleItemIndex + c.delta).coerceIn(0, total - 1))
