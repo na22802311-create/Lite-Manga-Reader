@@ -6,7 +6,7 @@ import java.net.URLDecoder
 // shortcut: keyword match on names/paths only (no image or ComicInfo.xml analysis); extend the list when a title slips through.
 private val ADULT = Regex(
     // Unambiguous words match anywhere: "NHentai", "Doujindesu", "Uncensored Manga".
-    "(?i)hentai|doujin|uncensored|nsfw|porn|erotic|comicland" +
+    "(?i)hentai|doujin|uncensored|nsfw|porn|erotic|comicland|fakku" +
         // Adult-only source sites (hentai*/doujin*/manhwa18 are already covered above and below).
         "|myreadingmanga|niyaniya|tsumino|pururin|manytoon|adultwebtoon|doujiva|lewd|hitomi\\.la" +
         "|manhwa68|manhwaread|manhwaclub|manhwaden" +

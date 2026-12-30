@@ -53,6 +53,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
             val name = Files.name(ctx, u) ?: u.lastPathSegment.orEmpty()
             val fmt = supported(name)
             if (fmt == null) { r.unsupported++; continue }
+            if (isTempName(name)) continue
             add(u, name.substringBeforeLast('.'), Files.size(ctx, u), fmt, "", r)
         }
         r
@@ -67,6 +68,7 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
             val kids = Files.list(ctx, dir)
             var images = 0
             for (k in kids) {
+                if (isTempName(k.name)) continue
                 if (k.isDir) { walk(k.uri, k.name, dirName); continue }
                 val fmt = MangaFormat.fromName(k.name) ?: continue
                 if (fmt == MangaFormat.IMAGE) { images++; continue }
@@ -193,3 +195,6 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
         n
     }
 }
+
+/** Downloader leftovers such as "Chapter 09.1_56fb71_tmp" (folder) or "x.cbz.tmp" / ".part": never imported. */
+fun isTempName(name: String): Boolean = Regex("(?i)([_.\\-]tmp|\\.part|\\.crdownload|\\.download)$").containsMatchIn(name.trim())

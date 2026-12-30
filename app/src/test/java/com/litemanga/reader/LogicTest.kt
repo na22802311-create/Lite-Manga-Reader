@@ -38,7 +38,17 @@ class LogicTest {
         assertTrue(looksAdult("Manhwa18.cc (ALL)"))
         assertTrue(looksAdult("Uncensored Manga (EN)"))
         assertTrue(looksAdult("ComicLand (EN)"))
+        assertTrue(looksAdult("FAKKU (EN)"))
+        assertTrue(looksAdult("fakku.net"))
         assertFalse(looksAdult("MG Komik (ID)", "West Manga (ID)", "KomikIndoID (ID)"))
+    }
+
+    @Test fun tempNamesAreSkipped() {
+        assertTrue(com.litemanga.reader.library.isTempName("Chapter 09.1_56fb71_tmp"))
+        assertTrue(com.litemanga.reader.library.isTempName("Chapter 01.cbz.tmp"))
+        assertTrue(com.litemanga.reader.library.isTempName("a.cbz.part"))
+        assertFalse(com.litemanga.reader.library.isTempName("Chapter 09.1_56fb71"))
+        assertFalse(com.litemanga.reader.library.isTempName("Attempt 2.cbz"))
     }
 
     @Test fun adultDetectionByTitleList() {
