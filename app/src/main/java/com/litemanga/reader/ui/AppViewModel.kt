@@ -132,7 +132,7 @@ class AppViewModel(app: Application) : PrefsViewModel(app) {
     fun toggleFavorite(m: MangaEntity) { viewModelScope.launch { repo.setFavorite(m.id, !m.favorite) } }
     fun remove(m: MangaEntity) { viewModelScope.launch { repo.remove(m.id); say(R.string.removed_from_library) } }
     fun removeSeries(list: List<MangaEntity>) {
-        viewModelScope.launch { list.forEach { repo.remove(it.id) }; say(R.string.removed_from_library) }
+        viewModelScope.launch { runCatching { repo.removeAll(list.map { it.id }) }.onSuccess { say(R.string.removed_from_library) } }
     }
     fun clearHistory() { viewModelScope.launch { repo.clearHistory() } }
     fun deleteBookmark(b: BookmarkWithTitle) { viewModelScope.launch { repo.deleteBookmark(b.mangaId, b.page) } }

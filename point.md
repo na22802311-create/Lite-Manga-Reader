@@ -115,3 +115,8 @@ RAR5 ditolak · GIF hanya frame pertama · AVIF hanya Android 12+ · EPUB teks m
 - Membuka satu gambar (JPG/PNG/WEBP/BMP/GIF/AVIF) dari File Manager membuka **seluruh folder** sebagai satu manga (format DIR), urut natural, dan mulai dari foto yang diketuk (`dao.saveProgress` ke indeks foto itu). Folder yang sama tidak dobel (dikenali lewat docKey, termasuk hasil Pindai folder).
 - Syarat sama seperti chapter: butuh izin folder persisten (Pindai folder) atau path yang bisa dibaca. Tanpa itu hanya foto tunggal yang terbuka (perilaku lama).
 - `Files.list` kini juga membaca folder `file://`.
+
+## Iterasi 25 — Hapus seri dari library tidak lagi menutup aplikasi
+- Penyebab dugaan: `removeSeries` menghapus chapter satu-satu (seri 600 chapter = 600 penghapusan, tiap kali seluruh library dihitung ulang) -> macet lalu aplikasi tertutup dan seri tidak hilang.
+- Sekarang `LibraryRepository.removeAll(ids)`: satu kali baca, hapus DB per batch 400 (`MangaDao.deleteAll`), bersihkan cover/cache per file dengan `runCatching`; `AppViewModel.removeSeries` dibungkus `runCatching`. `remove(id)` memakai jalur yang sama.
+- Belum dikompilasi/diuji di perangkat; penyebab pasti belum terkonfirmasi (tidak ada log crash).

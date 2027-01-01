@@ -51,6 +51,7 @@ interface MangaDao {
     @Query("UPDATE manga SET lastPage = :last, maxPage = :max, lastReadAt = :time, favorite = :fav WHERE id = :id")
     suspend fun restore(id: Long, last: Int, max: Int, time: Long?, fav: Boolean)
     @Query("DELETE FROM manga WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM manga WHERE id IN (:ids)") suspend fun deleteAll(ids: List<Long>)
     @Query("UPDATE manga SET folder = :folder WHERE id = :id") suspend fun setFolder(id: Long, folder: String)
     @Query("UPDATE manga SET lastReadAt = NULL") suspend fun clearHistory()
 }

@@ -220,16 +220,27 @@ class LibraryRepository(private val ctx: Context, db: AppDatabase) {
     suspend fun deleteBookmark(mangaId: Long, page: Int) = bm.delete(mangaId, page)
 
     /** Removes the entry and our own derived data only. The original file is never touched. */
-    suspend fun remove(id: Long) = withContext(Dispatchers.IO) {
-        val m = dao.get(id) ?: return@withContext
-        dao.delete(id)
+    suspend fun remove(id: Long) = removeAll(listOf(id))
+
+    /**
+     * Removes many entries at once (a whole series can be hundreds of chapters). One delete per batch means the
+     * library list is rebuilt once, not once per chapter, which used to freeze and then kill the app.
+     */
+    suspend fun removeAll(ids: List<Long>) = withContext(Dispatchers.IO) {
+        val wanted = ids.toHashSet()
+        val list = dao.snapshot().filter { it.id in wanted }
+        list.map { it.id }.chunked(400).forEach { dao.deleteAll(it) }
         known = null
-        Thumbs.delete(ctx, id)
-        File(CacheManager.extRoot(ctx), "$id").deleteRecursively()
-        if (m.uri.startsWith("file:")) { // only private copies made by addExternal
-            Uri.parse(m.uri).path?.let { File(it) }
-                ?.takeIf { it.parentFile?.name == "opened" && it.parentFile?.parentFile == ctx.filesDir }
-                ?.delete()
+        for (m in list) {
+            runCatching {
+                Thumbs.delete(ctx, m.id)
+                File(CacheManager.extRoot(ctx), "${m.id}").deleteRecursively()
+                if (m.uri.startsWith("file:")) { // only private copies made by addExternal
+                    Uri.parse(m.uri).path?.let { File(it) }
+                        ?.takeIf { it.parentFile?.name == "opened" && it.parentFile?.parentFile == ctx.filesDir }
+                        ?.delete()
+                }
+            }
         }
     }
 
